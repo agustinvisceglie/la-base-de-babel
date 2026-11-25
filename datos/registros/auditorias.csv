@@ -1,1 +1,9 @@
 fecha,alcance,commit,resultado,notas
+2026-11-25,energia.produccion_petroleo_gas_mensual,19f26b0,aprobada,"Paso 1. Auditado en datos/procesados/; el Paso 3c lo reproduce idéntico (tests/test_migracion_produccion.py)"
+2026-11-25,energia.produccion_vaca_muerta_mensual,19f26b0,aprobada,"Paso 1: DDJJ abiertas y cerradas y clasificación más reciente de la SE. Auditado en datos/procesados/; el Paso 3c lo reproduce idéntico (tests/test_migracion_produccion.py)"
+2026-11-25,sector_externo,0f52f62,aprobada,"Paso 3b: migración del ICA, idéntica a lo commiteado antes (tests/test_migracion_ica.py)"
+2026-11-25,energia.balanza_energetica_mensual,0f52f62,aprobada,"Paso 3b: saldo CyE − CyL migrado a la base"
+2026-11-25,energia.balanza_energetica_anual,0f52f62,aprobada,"Paso 3b: saldo CyE − CyL migrado a la base"
+2026-11-25,sector_externo,dbd1397,aprobada,"Actualización con el informe del ICA del 19/11/2026: agrega 10/2026 y el INDEC revisa 09/2026"
+2026-11-25,energia.balanza_energetica_mensual,dbd1397,aprobada,"Actualización con el informe del ICA del 19/11/2026"
+2026-11-25,energia.balanza_energetica_anual,dbd1397,aprobada,"Actualización con el informe del ICA del 19/11/2026"
