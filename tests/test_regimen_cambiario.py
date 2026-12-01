@@ -31,7 +31,7 @@ def hito(fecha, norma, personas="", empresas="", encaje="", enlace="https://www.
     return {"id": "1", "fecha_vigencia": pd.Timestamp(fecha), "norma": norma, "organismo": "BCRA", "fecha_norma": fecha,
             "publicacion_boletin_oficial": "", "que_hizo": "prueba", "regimen_personas_desde": personas,
             "controles_empresas_desde": empresas, "encaje_ingresos_desde": encaje, "vigencia_en_el_texto": "con vigencia",
-            "enlace": enlace, "verificado_el": pd.Timestamp(verificado)}
+            "enlace": enlace, "ficha_infoleg": "", "verificado_el": pd.Timestamp(verificado)}
 
 
 class TestMarcas(unittest.TestCase):
@@ -66,6 +66,8 @@ class TestMarcas(unittest.TestCase):
         problemas = rc.problemas_del_registro(malo[rc.COLUMNAS_HITOS])
         self.assertTrue(any("se contradicen en regimen_personas" in p for p in problemas))
         self.assertTrue(any("enlace no oficial" in p for p in problemas))
+        sin_ficha = pd.DataFrame([hito("2019-09-01", "DNU 609/2019", enlace="https://servicios.infoleg.gob.ar/infolegInternet/anexos/1/327566/norma.htm")])
+        self.assertTrue(any("falta la ficha de InfoLEG" in p for p in rc.problemas_del_registro(sin_ficha[rc.COLUMNAS_HITOS])))
         self.assertEqual(rc.problemas_del_registro(self.hitos[rc.COLUMNAS_HITOS]), [])
 
 

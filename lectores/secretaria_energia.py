@@ -108,8 +108,9 @@ def metadatos_portal(url: str) -> dict | None:
     """Fecha de última modificación y tamaño del recurso según la API del portal (CKAN,
     resource_show), o None si la API no responde o no informa la fecha. No baja el archivo."""
     try:
-        respuesta = requests.get(f"http://datos.energia.gob.ar/api/3/action/resource_show?id={_recurso(url)}",
-                                 headers=ENCABEZADOS, timeout=60)
+        consulta = f"http://datos.energia.gob.ar/api/3/action/resource_show?id={_recurso(url)}"
+        d.esperar_turno(consulta)  # regla 11: al menos 5 segundos entre consultas al mismo sitio
+        respuesta = requests.get(consulta, headers=ENCABEZADOS, timeout=60)
         respuesta.raise_for_status()
         resultado = respuesta.json()["result"]
     except (requests.RequestException, KeyError, ValueError):

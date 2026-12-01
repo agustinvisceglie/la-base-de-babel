@@ -25,6 +25,9 @@ Qué hace:
       crudos al AAAA-MM-DD (usa, de cada crudo, la última versión bajada hasta esa fecha: lo que
       teníamos ese día, según la fecha de descarga del registro).
     - version_registrada() y leer_bytes(): ubican la versión que corresponde y la abren (comprimida o no).
+    - esperar_turno(): regla 11 del instructivo (01/12/2026): entre dos consultas al mismo sitio pasan
+      al menos 5 segundos, o el Crawl-delay de su robots.txt si es mayor (CRAWL_DELAY). Lo llaman todas
+      las consultas HTTP de este módulo y de los lectores.
 
 Columnas de datos/registros/versiones_crudos.csv (COLUMNAS_REGISTRO): organismo, recurso (ID en la
     fuente, si tiene), archivo (nombre lógico del crudo), version (ruta de la copia guardada), url,
@@ -42,9 +45,11 @@ import hashlib
 import io
 import re
 import shutil
+import time
 from datetime import datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
+from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -72,6 +77,26 @@ ORIGEN_SIN_FECHA_MISMO_CONTENIDO = ("sin fecha ni ETag de la fuente: verificada 
 
 # Modo de la corrida (lo fija actualizar.py con configurar()).
 _MODO = {"sin_descargar": False, "crudos_al": None, "ok_mas_de_1gb": False}
+
+# Regla 11 del instructivo (01/12/2026): al menos 5 segundos entre consultas al mismo sitio, o el
+# Crawl-delay de su robots.txt si es mayor. CRAWL_DELAY = {sitio: segundos}; hoy vacío: ninguno de los
+# sitios revisados (BCRA el 01/12/2026; InfoLEG no tiene robots.txt) fija uno.
+PAUSA_MINIMA_SEGUNDOS = 5.0
+CRAWL_DELAY: dict[str, float] = {}
+_ULTIMA_CONSULTA: dict[str, float] = {}
+
+
+def esperar_turno(url: str) -> None:
+    """Espera lo necesario para que entre esta consulta y la anterior al mismo sitio pasen al menos
+    PAUSA_MINIMA_SEGUNDOS (o el Crawl-delay del sitio, si es mayor), y anota la hora de esta."""
+    sitio = urlparse(url).netloc.lower()
+    pausa = max(PAUSA_MINIMA_SEGUNDOS, CRAWL_DELAY.get(sitio, 0.0))
+    anterior = _ULTIMA_CONSULTA.get(sitio)
+    if anterior is not None:
+        falta = pausa - (time.monotonic() - anterior)
+        if falta > 0:
+            time.sleep(falta)
+    _ULTIMA_CONSULTA[sitio] = time.monotonic()
 
 
 class DescargaFrenada(RuntimeError):
@@ -120,6 +145,7 @@ def descargar(url: str, destino: Path, reusar_si_existe: bool = False,
     ultimo_error = None
     for intento in range(1, intentos + 1):
         try:
+            esperar_turno(url)
             with requests.get(url, headers=ENCABEZADOS, timeout=timeout, stream=True) as respuesta:
                 respuesta.raise_for_status()
                 temporal = destino.with_suffix(destino.suffix + ".parcial")
@@ -276,6 +302,7 @@ def leer_bytes(version: Path | str) -> io.BytesIO:
 def metadatos_http(url: str) -> dict | None:
     """Solo los encabezados (HEAD): Last-Modified (como fecha ISO), ETag y tamaño. None si no responde."""
     try:
+        esperar_turno(url)
         respuesta = requests.head(url, headers=ENCABEZADOS, timeout=60, allow_redirects=True)
         respuesta.raise_for_status()
     except requests.RequestException:
@@ -287,6 +314,7 @@ def metadatos_get(url: str) -> dict | None:
     """Lo mismo que metadatos_http, para servidores que no responden HEAD (por ejemplo, FRED y la API
     del BLS): pide la URL con GET, lee solo los encabezados y corta la conexión sin bajar el cuerpo."""
     try:
+        esperar_turno(url)
         with requests.get(url, headers=ENCABEZADOS, timeout=60, stream=True, allow_redirects=True) as respuesta:
             respuesta.raise_for_status()
             return _metadatos_de_encabezados(respuesta)

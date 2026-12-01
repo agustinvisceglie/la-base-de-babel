@@ -6,7 +6,8 @@ Qué hace (Paso 4; criterios, sección 11, aprobada el 19/11/2026):
       fecha de vigencia (verificada en el texto de la norma), la cita textual, el enlace oficial y el efecto
       de la norma sobre cada marca (columnas *_desde; vacía = no cambia la marca).
     - Baja el texto oficial de cada norma (lectores/normas.py) y lo versiona, para que la fecha de vigencia
-      se pueda auditar contra el mismo documento.
+      se pueda auditar contra el mismo documento; para las normas del Boletín Oficial, también la ficha de
+      InfoLEG (columna ficha_infoleg), que dice la fecha de publicación (auditoría del Paso 4, 01/12/2026).
     - Arma las marcas diarias (registro derivado datos/registros/regimen_cambiario.csv), desde el 01/01/2004
       hasta la fecha de la última verificación del registro (columna verificado_el):
         * regimen_personas: cepo (cupo, prohibición o validación previa), parcial (sin cupo, con restricción
@@ -50,7 +51,7 @@ TRAMOS_11_3 = {
 }
 COLUMNAS_HITOS = ["id", "fecha_vigencia", "norma", "organismo", "fecha_norma", "publicacion_boletin_oficial", "que_hizo",
                   "regimen_personas_desde", "controles_empresas_desde", "encaje_ingresos_desde", "vigencia_en_el_texto",
-                  "enlace", "verificado_el"]
+                  "enlace", "ficha_infoleg", "verificado_el"]
 
 MENSUAL = "regimen_cambiario_mensual.csv"
 _COMUN = {"archivo": MENSUAL, "frecuencia": "mensual", "unidad": "proporción de días del mes (0 a 1)", "tipo": "tasa",
@@ -98,6 +99,11 @@ def problemas_del_registro(hitos: pd.DataFrame) -> list[str]:
             problemas.append(f"{fila.norma}: enlace no oficial {fila.enlace}")
         if not fila.vigencia_en_el_texto:
             problemas.append(f"{fila.norma}: falta la cita de la vigencia")
+        # Normas del Boletín Oficial (texto en InfoLEG): la ficha de InfoLEG respalda la fecha de publicación.
+        if "infoleg" in fila.enlace and not fila.ficha_infoleg.startswith(normas.FICHA_INFOLEG):
+            problemas.append(f"{fila.norma}: falta la ficha de InfoLEG ({normas.FICHA_INFOLEG}<id>)")
+        if fila.ficha_infoleg and not fila.ficha_infoleg.startswith(normas.FICHA_INFOLEG):
+            problemas.append(f"{fila.norma}: ficha que no es de InfoLEG {fila.ficha_infoleg}")
     for fecha, grupo in hitos.groupby("fecha_vigencia"):
         for marca in MARCAS:
             valores = set(grupo[f"{marca}_desde"]) - {""}

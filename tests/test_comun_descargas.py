@@ -362,5 +362,28 @@ class TestLimiteDeUnGB(BaseTemporal):
         self.assertEqual(len(d.autorizar_descarga(revision)), 1)
 
 
+class TestEsperarTurno(unittest.TestCase):
+    """Regla 11: al menos 5 segundos entre consultas al mismo sitio (o su Crawl-delay, si es mayor)."""
+
+    def test_pausa_por_sitio(self):
+        reloj, dormido = [100.0], []
+
+        def dormir(segundos):
+            dormido.append(round(segundos, 6))
+            reloj[0] += segundos
+
+        with mock.patch.object(d, "_ULTIMA_CONSULTA", {}), mock.patch.object(d, "CRAWL_DELAY", {"lento.gob.ar": 10.0}), \
+                mock.patch.object(d.time, "monotonic", side_effect=lambda: reloj[0]), mock.patch.object(d.time, "sleep", side_effect=dormir):
+            d.esperar_turno("https://www.bcra.gob.ar/a.pdf")    # primera consulta al sitio: no espera
+            reloj[0] += 2.0
+            d.esperar_turno("https://www.bcra.gob.ar/b.pdf")    # 2 segundos después: espera 3
+            d.esperar_turno("https://www.indec.gob.ar/c.xls")   # otro sitio: no espera
+            reloj[0] += 6.0
+            d.esperar_turno("https://www.bcra.gob.ar/d.pdf")    # ya pasaron más de 5: no espera
+            d.esperar_turno("https://lento.gob.ar/x")
+            d.esperar_turno("https://lento.gob.ar/y")           # Crawl-delay de 10: espera 10
+        self.assertEqual(dormido, [3.0, 10.0])
+
+
 if __name__ == "__main__":
     unittest.main()
