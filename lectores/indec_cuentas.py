@@ -209,6 +209,23 @@ def leer_emae(ruta: Path) -> pd.DataFrame:
     return tabla
 
 
+def leer_ipc_aperturas(ruta: Path) -> pd.DataFrame:
+    """Lee serie_ipc_divisiones.csv completo (Paso 5): todas las regiones (Nacional, GBA, Pampeana,
+    Noreste, Noroeste, Cuyo y Patagonia) y todas las aperturas (nivel general y divisiones COICOP,
+    categorías Estacional, Núcleo y Regulados, y bienes y servicios B y S). Devuelve una tabla larga
+    con fecha, region, clasificador, codigo, indice, var_mensual_pct y var_interanual_pct, como vienen.
+    Frena si hay filas repetidas (misma fecha, región y código)."""
+    tabla = pd.read_csv(leer_bytes(ruta), sep=";", decimal=",", dtype={"Codigo": str, "Periodo": str},
+                        encoding="latin-1", na_values=["NA"])
+    tabla["fecha"] = pd.to_datetime(tabla["Periodo"], format="%Y%m")
+    tabla = tabla.rename(columns={"Region": "region", "Clasificador": "clasificador", "Codigo": "codigo",
+                                  "Indice_IPC": "indice", "v_m_IPC": "var_mensual_pct", "v_i_a_IPC": "var_interanual_pct"})
+    tabla = tabla[["fecha", "region", "clasificador", "codigo", "indice", "var_mensual_pct", "var_interanual_pct"]]
+    if tabla.duplicated(["fecha", "region", "codigo"]).any():
+        raise ValueError(f"{Path(ruta).name}: filas repetidas (fecha, región y código)")
+    return tabla.sort_values(["region", "codigo", "fecha"]).reset_index(drop=True)
+
+
 def leer_ipc_nacional(ruta: Path) -> pd.DataFrame:
     """Lee serie_ipc_divisiones.csv (separador ";", coma decimal) y devuelve el nivel general de la
     región "Nacional": índice `fecha` y columnas indice (diciembre de 2016 = 100), var_mensual_pct y
