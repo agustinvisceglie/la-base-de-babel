@@ -3,9 +3,10 @@ EIA (Energy Information Administration, EE.UU.): precios spot del petróleo (Pas
 
 Qué hace:
     - descargar(): baja (si cambió el Last-Modified o el ETag) un archivo de la serie histórica de la
-      EIA, por ejemplo RBRTEm.xls (Brent spot FOB, mensual) o RBRTEd.xls (diario).
-    - leer_serie(): lee la hoja "Data 1" (fecha y valor, en USD por barril). En el archivo mensual, la
-      EIA fecha cada mes el día 15: se devuelve con el primer día del mes; el diario, con su fecha.
+      EIA: RBRTEd.xls (Brent spot FOB, diario), RBRTEm.xls (mensual) o RBRTEa.xls (anual).
+    - leer_serie(): lee la hoja "Data 1" (fecha y valor, en USD por barril). La EIA fecha cada mes el
+      día 15 y cada año el 30 de junio: se devuelven con el primer día del mes y el 1 de enero del año;
+      el diario, con su fecha. El archivo anual trae solo años cerrados (verificado el 01/12/2026).
     Lector (sin criterios económicos).
 
 Fuente: https://www.eia.gov/dnav/pet/hist/RBRTEm.htm (EIA, organismo oficial de EE.UU.; dominio público:
@@ -25,6 +26,8 @@ from comun.descargas import RAIZ, descargar_condicional, leer_bytes
 URL_HISTORICO = "https://www.eia.gov/dnav/pet/hist_xls/"
 BRENT_MENSUAL = URL_HISTORICO + "RBRTEm.xls"
 BRENT_DIARIO = URL_HISTORICO + "RBRTEd.xls"
+BRENT_ANUAL = URL_HISTORICO + "RBRTEa.xls"
+FRECUENCIAS = ("diaria", "mensual", "anual")
 
 
 def descargar(url: str) -> tuple[Path, dict]:
@@ -32,8 +35,11 @@ def descargar(url: str) -> tuple[Path, dict]:
     return RAIZ / registro["version"], registro
 
 
-def leer_serie(ruta: Path, mensual: bool) -> pd.Series:
-    """Hoja "Data 1": verifica que la fila 2 diga el código de la serie (Sourcekey) y lee fecha y valor."""
+def leer_serie(ruta: Path, frecuencia: str) -> pd.Series:
+    """Hoja "Data 1": verifica que la fila 2 diga el código de la serie (Sourcekey) y lee fecha y valor.
+    `frecuencia` ("diaria", "mensual" o "anual") dice cómo normalizar la fecha."""
+    if frecuencia not in FRECUENCIAS:
+        raise ValueError(f"frecuencia {frecuencia!r}: tiene que ser una de {FRECUENCIAS}")
     hoja = xlrd.open_workbook(file_contents=leer_bytes(ruta).read()).sheet_by_name("Data 1")
     if str(hoja.cell_value(1, 0)).strip() != "Sourcekey":
         raise ValueError(f"{ruta.name}: la hoja Data 1 no tiene la fila Sourcekey donde se esperaba")
@@ -43,7 +49,7 @@ def leer_serie(ruta: Path, mensual: bool) -> pd.Series:
         if fecha.ctype != xlrd.XL_CELL_DATE or not isinstance(valor.value, float):
             continue
         dia = pd.Timestamp(xlrd.xldate.xldate_as_datetime(fecha.value, 0))
-        valores[dia.replace(day=1) if mensual else dia] = valor.value
+        valores[{"diaria": dia, "mensual": dia.replace(day=1), "anual": dia.replace(month=1, day=1)}[frecuencia]] = valor.value
     serie = pd.Series(valores, name=str(hoja.cell_value(1, 1)).strip()).sort_index()
     serie.index.name = "fecha"
     if serie.index.duplicated().any():

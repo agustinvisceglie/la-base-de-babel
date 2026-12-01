@@ -1,5 +1,9 @@
 control,estado,detalle,alcance
-Meses sin faltantes ni repetidos,OK,05/1987 a 10/2026,
-Sin valores no positivos,OK,,
+Mensual: meses sin faltantes ni repetidos,OK,05/1987 a 10/2026,
+Anual: años sin faltantes ni repetidos,OK,1987 a 2025 (solo años cerrados),
+"Diaria, mensual y anual: sin valores no positivos",OK,"diaria: 20/05/1987 a 24/11/2026, 9137 días",
 Últimos 24 meses: mensual = promedio de los diarios de la EIA (redondeo a 2 decimales),OK,máxima diferencia 0.0048 USD,
+"Anual de la EIA = promedio de los diarios del año, todos los años",DIFERENCIAS,23 de 39 años no cierran; máxima diferencia 0.5189 USD (2004); último año que no cierra: 2014. En 1993-2007 el archivo diario tiene menos días con dato (columna dias_con_dato): el anual oficial no coincide con el promedio de ese archivo,
+"Anual de la EIA = promedio de los diarios, últimos 10 años (el método de los períodos parciales que usan las notas)",OK,2016 a 2025: máxima diferencia 0.0052 USD,
+Anual de la EIA contra el promedio simple de los 12 meses (control),EVIDENCIA,38 años; máxima diferencia 0.2792 USD (2018); 2025: 69.14 contra 69.1033,
 Las series que devuelve el armador son las que declara (SERIES y AUXILIARES),OK,,
