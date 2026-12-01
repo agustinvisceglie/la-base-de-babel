@@ -11,6 +11,7 @@ Qué hace: verifica que
     - actualizar.py escriba las series y el catálogo cuando los controles dan bien; no escriba nada
       si un control da REVISAR sin excepción aprobada (y no corra lo que depende de ese armador);
       escriba si la excepción está aprobada, pero no si solo está propuesta; y registre la corrida;
+    - con --sin-descargar o --crudos-al no se reescriban los registros de descargas de la validación;
     - ni actualizar.py ni comun/ commiteen (no llaman a git).
 Fuentes: ninguna (armadores y carpetas de prueba).
 Genera: nada.
@@ -31,7 +32,7 @@ sys.path.insert(0, str(RAIZ))
 import pandas as pd
 
 import actualizar
-from comun import catalogo
+from comun import catalogo, descargas
 from comun.controles import COLUMNAS_EXCEPCIONES
 
 
@@ -169,6 +170,29 @@ class TestActualizar(unittest.TestCase):
         pd.DataFrame([{**excepcion, "estado": "aprobada"}]).to_csv(ruta, index=False)
         self.assertEqual(actualizar.ejecutar([], lista=self.armadores("REVISAR"), raiz=self.raiz), 0)
         self.assertTrue((self.raiz / "datos" / "series" / "sector_externo" / "comex.csv").exists())
+
+    def test_sin_descargar_no_pisa_el_registro_de_descargas(self):
+        """En --sin-descargar (y --crudos-al) no se reescriben los registros de descargas de la
+        validación; el resto de la validación, sí."""
+        def armador_con_validacion(texto):
+            modulo = types.ModuleType("bloques.sector_externo.comex")
+            modulo.SERIES = [declaracion("comex.csv", "cye")]
+            modulo.armar = lambda: {"series": {"comex.csv": tabla_mensual(cye=[1.0, 2.0, 3.0])},
+                                    "controles": pd.DataFrame([{"control": "c", "estado": "OK", "detalle": ""}]),
+                                    "validacion": {"descargas_comex.csv": pd.DataFrame({"corrida": [texto]}),
+                                                   "otra_tabla.csv": pd.DataFrame({"corrida": [texto]})},
+                                    "registros": []}
+            return [catalogo.desde_modulo(modulo, "sector_externo", "comex", "bloques/sector_externo/comex.py")]
+        carpeta = self.raiz / "datos" / "validacion" / "sector_externo"
+        self.assertEqual(actualizar.ejecutar([], lista=armador_con_validacion("normal"), raiz=self.raiz), 0)
+        try:
+            for modo in (["--sin-descargar"], ["--crudos-al", "2026-11-30"]):
+                with self.subTest(modo=modo):
+                    self.assertEqual(actualizar.ejecutar(modo, lista=armador_con_validacion(modo[0]), raiz=self.raiz), 0)
+                    self.assertEqual(pd.read_csv(carpeta / "descargas_comex.csv")["corrida"].iloc[0], "normal")
+                    self.assertEqual(pd.read_csv(carpeta / "otra_tabla.csv")["corrida"].iloc[0], modo[0])
+        finally:
+            descargas.configurar()
 
     def test_nunca_commitea(self):
         """Ni actualizar.py ni comun/ escriben en git (leer, por ejemplo con git show, sí se puede)."""

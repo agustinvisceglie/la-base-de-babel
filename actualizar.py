@@ -11,6 +11,10 @@ Qué hace en cada corrida:
          y los armadores que dependen de él no corren. La corrida termina con error.
        - Si no, escribe las series en datos/series/<bloque>/, y los controles y la validación en
          datos/validacion/<bloque>/.
+       - Los registros de descargas de la validación (archivos que empiezan con "descargas", por
+         ejemplo descargas.csv o descargas_produccion.csv) solo se escriben en una corrida normal: con
+         --sin-descargar o --crudos-al no se bajó ni se verificó nada, y reescribirlos borraría la
+         verificación real de la última corrida normal (aprobado por Agustín el 01/12/2026).
     3. Regenera catalogo_series.csv, verifica que catálogo y series coincidan en los dos sentidos,
        agrega una fila a datos/registros/corridas.csv y muestra un resumen.
 
@@ -44,6 +48,9 @@ sys.path.insert(0, str(RAIZ))
 import pandas as pd
 
 from comun import catalogo, controles, descargas
+
+# Archivos de validación que registran lo que se bajó y verificó en la corrida (ver la docstring).
+PREFIJO_REGISTRO_DE_DESCARGAS = "descargas"
 
 
 def argumentos(argv=None) -> argparse.Namespace:
@@ -80,6 +87,8 @@ def _escribir(armador: catalogo.Armador, resultado: dict, tabla_controles: pd.Da
     carpeta.mkdir(parents=True, exist_ok=True)
     tabla_controles.to_csv(carpeta / f"{armador.nombre}_controles.csv", index=False)
     for nombre, contenido in resultado.get("validacion", {}).items():
+        if nombre.startswith(PREFIJO_REGISTRO_DE_DESCARGAS) and descargas.sin_red():
+            continue  # sin internet no hubo descargas: queda el registro de la última corrida normal
         if isinstance(contenido, tuple):  # (tabla, opciones de to_csv: index, float_format...)
             tabla, opciones = contenido
             tabla.to_csv(carpeta / nombre, **{"date_format": "%Y-%m-%d", **opciones})
