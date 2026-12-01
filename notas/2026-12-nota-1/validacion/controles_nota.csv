@@ -1,0 +1,13 @@
+control,estado,detalle
+g1: saldo = CyE - CyL en todas las filas,OK,máxima diferencia 0.000000
+g1: anual oficial = suma de los meses (los USD constantes suman meses deflactados),OK,máxima diferencia 0.000798
+g1: el mes base vale lo mismo en corrientes y en constantes (USD de octubre de 2026),OK,factor 1 en el mes de corte
+g1: % del PIB de los 4 trimestres = saldo de esos 12 meses / PIB en dólares de los 4 trimestres,OK,saldo implícito en el cociente de la base contra el de g1: diferencia 0.000145
+"Saldo energético 2025 vigente = 7.829,063 (prompt del Paso 3d)",OK,base: 7829.063
+g3: efecto precio + efecto cantidad = variación del saldo,OK,máxima diferencia 2.00e-06 (la base guarda 6 decimales)
+g3: variación de cada año = saldo del año - saldo del año anterior (anuales oficiales),OK,máxima diferencia 0.000956
+g3: acumulados (suma de meses) = precio_cantidad_acumulado.csv de la base,OK,máxima diferencia 1.00e-06 (la base guarda 6 decimales)
+g4: saldo energético de los 4 trimestres = fila de g1,OK,diferencia 0.00e+00
+"Cifra: Cuenta corriente 2025 = -7788.1 (Agustín, 01/12/2026)",OK,base: -7788.1
+"Cifra: Cuenta corriente 1T 2026 = -2411.1 (Agustín, 01/12/2026)",OK,base: -2411.1
+"Cifra: Compras netas de billetes y divisas sin fines específicos, sector privado no financiero 2025 = 32339.7 (nota-1-estructura.md)",OK,base: 32339.7

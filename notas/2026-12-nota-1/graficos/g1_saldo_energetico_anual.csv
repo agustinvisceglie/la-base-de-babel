@@ -1,0 +1,26 @@
+periodo,tipo_periodo,expo_cye_musd,impo_cyl_musd,saldo_cye_cyl_musd,saldo_musd_constantes_oct_2026,saldo_pct_pib,nota
+2004,año,6181.026,1003.321,5177.705,9246.075,3.140,
+2005,año,7150.056,1545.391,5604.665,9670.949,2.813,
+2006,año,7812.991,1732.151,6080.839,10184.458,2.611,
+2007,año,6948.878,2844.592,4104.286,6690.453,1.426,
+2008,año,7847.757,4333.257,3514.500,5559.654,0.967,
+2009,año,6456.605,2626.191,3830.414,6031.905,1.145,
+2010,año,6525.162,4765.218,1759.944,2727.937,0.414,
+2011,año,6681.680,9796.201,-3114.521,-4639.298,-0.590,
+2012,año,6978.016,9128.335,-2150.319,-3156.160,-0.371,
+2013,año,5561.574,12464.062,-6902.488,-9987.924,-1.128,
+2014,año,4942.605,11343.249,-6400.644,-9106.624,-1.135,
+2015,año,2245.623,6854.057,-4608.434,-6543.247,-0.717,
+2016,año,2048.042,4855.663,-2807.621,-3943.903,-0.504,
+2017,año,2478.478,5722.703,-3244.225,-4466.501,-0.504,
+2018,año,4201.212,6555.487,-2354.275,-3157.278,-0.448,
+2019,año,4421.562,4446.221,-24.659,-31.938,-0.006,
+2020,año,3593.173,2640.293,952.880,1240.209,0.247,
+2021,año,5283.607,5843.192,-559.584,-689.345,-0.115,
+2022,año,8588.991,12975.415,-4386.425,-5021.441,-0.691,
+2023,año,7927.627,7886.634,40.994,38.557,0.006,
+2024,año,9717.083,3987.088,5729.995,6165.415,0.898,provisorio (INDEC)
+2025,año,11100.163,3271.100,7829.063,8199.849,1.146,provisorio (INDEC)
+2025 ene-oct,acumulado ene-oct (no es un año completo),8999.986,2947.765,6052.221,6349.410,,acumulado del informe del ICA del 19/11/2026; % del PIB: no se calcula para un período menor a un año (decisión 2.b del 01/12/2026: va el de los últimos 4 trimestres)
+2026 ene-oct,acumulado ene-oct (no es un año completo),14144.309,3182.382,10961.928,11089.689,,acumulado del informe del ICA del 19/11/2026; % del PIB: no se calcula para un período menor a un año (decisión 2.b del 01/12/2026: va el de los últimos 4 trimestres)
+4 trimestres a 2T 2026,últimos 4 trimestres publicados de la balanza de pagos (control del % del PIB del año en curso),13400.944,3353.257,10047.687,10323.151,1.427,"jul 2025 a jun 2026, suma de la serie mensual vigente; % del PIB con el PIB en dólares del Ministerio de Economía de los mismos 4 trimestres (decisión 2.b del 01/12/2026)"
