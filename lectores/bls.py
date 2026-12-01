@@ -40,6 +40,9 @@ SERIE_CPI_U = "CUUR0000SA0"
 URL_API = "https://api.bls.gov/publicAPI/v2/timeseries/data/{serie}?startyear={desde}&endyear={hasta}"
 VENTANAS = [(2004, 2013), (2014, 2023), (2024, 2033)]
 VARIABLE_CLAVE = "BLS_API_KEY"
+# User-Agent para el BLS (ok explícito de Agustín, 01/12/2026): honesto, con el repositorio público como
+# contacto, sin correo ni otros datos. Se usa cuando se habilite la API con clave.
+USER_AGENT_BLS = "descarga-datos-publicos/1.0 (+https://github.com/agustinvisceglie/la-base-de-babel)"
 
 
 def clave_api() -> str | None:

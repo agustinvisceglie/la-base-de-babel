@@ -1,0 +1,2 @@
+version,fecha,nota
+datos/crudos/fred/versiones/CPIAUCNS__2026-11-10__0e1fc35d62c4.csv.gz,2026-12-01,"Fuente retirada el 01/12/2026: FRED quedó fuera de las fuentes porque sus términos prohíben la extracción de datos (https://fred.stlouisfed.org/legal/). La copia local y la del respaldo se conservan (decisión de Agustín del 01/12/2026)."

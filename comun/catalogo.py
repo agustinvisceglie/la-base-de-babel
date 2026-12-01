@@ -50,7 +50,7 @@ import pandas as pd
 RAIZ = Path(__file__).resolve().parents[1]
 # Registros que se cargan a mano o que lleva el propio sistema: ningún armador los puede generar.
 REGISTROS_PROTEGIDOS = {"hitos_cambiarios.csv", "excepciones.csv", "auditorias.csv", "versiones_crudos.csv",
-                        "corridas.csv", "respaldos.csv"}
+                        "corridas.csv", "respaldos.csv", "notas_versiones.csv"}
 
 CAMPOS_DECLARADOS = ["archivo", "columna", "nombre", "unidad", "frecuencia", "tipo", "precios", "ajuste_estacional",
                      "uso", "organismo", "rotulo", "fuente_id", "fuente_url", "lector", "criterio", "estimados",

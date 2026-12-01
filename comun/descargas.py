@@ -34,6 +34,10 @@ Columnas de datos/registros/versiones_crudos.csv (COLUMNAS_REGISTRO): organismo,
     fecha_publicacion, origen_fecha (de dónde sale la fecha), etag, fecha_descarga, bytes y sha256
     (del archivo original).
 
+datos/registros/notas_versiones.csv (se carga a mano): version, fecha y nota, para anotar algo de una
+    versión sin tocar el registro de versiones, que solo agrega filas. Por ejemplo, que su fuente se retiró
+    (FRED, 01/12/2026).
+
 Fuentes: cualquiera. Lo usan los lectores (lectores/).
 Genera: datos/crudos/<organismo>/versiones/ (no va a Git) y datos/registros/versiones_crudos.csv (va a Git).
 """
