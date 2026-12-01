@@ -1,0 +1,12 @@
+control,estado,detalle,alcance
+Serie mensual: sin períodos faltantes ni repetidos,OK,"01/2004 a 10/2026, 274 períodos",
+Serie mensual: sin vacíos ni valores no positivos,OK,,
+"Serie mensual, expo_cye: valor = precio x cantidad / 100 (propiedad de la fuente)",EVIDENCIA,"máxima diferencia relativa 6.53e-02; períodos con más de 0,1%: 203 de 274",
+"Serie mensual, impo_cyl: valor = precio x cantidad / 100 (propiedad de la fuente)",EVIDENCIA,"máxima diferencia relativa 1.67e-01; períodos con más de 0,1%: 240 de 274",
+Serie trimestral: sin períodos faltantes ni repetidos,OK,"01/2004 a 07/2026, 91 períodos",
+Serie trimestral: sin vacíos ni valores no positivos,OK,,
+"Serie trimestral, expo_cye: valor = precio x cantidad / 100 (propiedad de la fuente)",EVIDENCIA,"máxima diferencia relativa 1.81e-03; períodos con más de 0,1%: 1 de 91",
+"Serie trimestral, impo_cyl: valor = precio x cantidad / 100 (propiedad de la fuente)",EVIDENCIA,"máxima diferencia relativa 7.49e-09; períodos con más de 0,1%: 0 de 91",
+Variación interanual del mes: serie mensual = informe del ICA más reciente (misma publicación),OK,"informe del 19/11/2026, mes 10/2026: máxima diferencia 0.0000 p.p.",
+Variaciones del mes publicadas en informes anteriores contra la serie vigente (revisiones),EVIDENCIA,21 informes; máxima diferencia 38.77 p.p. (ver indices_vs_informes_ica.csv),
+Las series que devuelve el armador son las que declara (SERIES y AUXILIARES),OK,,

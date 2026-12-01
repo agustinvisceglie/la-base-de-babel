@@ -1,0 +1,7 @@
+control,estado,detalle,alcance
+Efecto precio + efecto cantidad = variación del saldo (cada mes),OK,máxima diferencia 2.27e-13 millones de USD,
+Serie mensual completa (sin meses faltantes desde 01/2005),OK,01/2005 a 10/2026; acumulado del año en curso: enero a 10/2026,
+Variación interanual del valor: ICA (CyE) contra índice de valor del INDEC,EVIDENCIA,máxima diferencia relativa 1.65e-01 (la serie de valor del índice y el ICA no son idénticos),
+Validación 2025 contra el IARAF (efecto precio -628 y cantidad +2.713),DIFERENCIAS,método B vigente: precio -884.1 y cantidad 2983.2 (diferencias -256.1 y +270.2); ver precio_cantidad_vs_iaraf_2025.csv (cuatro variantes),
+"Método B (mensual) contra método C (trimestral), años completos",EVIDENCIA,máxima diferencia del efecto precio 481.1 millones de USD,
+Las series que devuelve el armador son las que declara (SERIES y AUXILIARES),OK,,

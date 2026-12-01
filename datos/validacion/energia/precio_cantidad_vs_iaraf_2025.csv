@@ -1,0 +1,6 @@
+variante,expo_precio,expo_cantidad,impo_precio,impo_cantidad,saldo_precio,saldo_cantidad,var_saldo,dif_saldo_precio_vs_iaraf,dif_saldo_cantidad_vs_iaraf,dif_expo_precio_vs_iaraf,dif_expo_cantidad_vs_iaraf,dif_impo_precio_vs_iaraf,dif_impo_cantidad_vs_iaraf
+"B: mensual, datos vigentes (la base)",-1388.527,2771.607,504.417,211.570,-884.110,2983.178,2099.068,-256.110,270.178,-166.527,180.607,-88.583,88.570
+"B: mensual, primera publicación de cada mes (12 informes del ICA)",-1237.629,2347.612,452.913,406.104,-784.715,2753.716,1969.001,-156.715,40.716,-15.629,-243.388,-140.087,283.104
+"INDEC: acumulado 2025 publicado el 20/01/2026 (cuadro c4), valores de ese informe",-1400.414,2769.496,611.034,104.954,-789.380,2874.450,2085.070,-161.380,161.450,-178.414,178.496,18.034,-18.046
+"C: trimestral, datos vigentes (control)",-1403.351,2786.431,575.775,140.212,-827.575,2926.643,2099.068,-199.575,213.643,-181.351,195.431,-17.225,17.212
+IARAF (referencia),-1222.000,2591.000,593.000,123.000,-628.000,2713.000,2085.000,0.000,0.000,0.000,0.000,0.000,0.000

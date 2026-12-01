@@ -1,0 +1,5 @@
+control,estado,detalle,alcance
+Meses sin faltantes ni repetidos desde 12/2016,OK,12/2016 a 10/2026,
+Variación mensual publicada = variación del índice (redondeo a 1 decimal),OK,máxima diferencia 0.050 p.p.,
+Último mes contra el texto de la página del IPC del INDEC,OK,"{'mes_del_texto': 'octubre', 'variacion_texto_pct': 2.2, 'mes_base': '10/2026', 'variacion_base_pct': 2.2}",
+Las series que devuelve el armador son las que declara (SERIES y AUXILIARES),OK,,

@@ -1,0 +1,5 @@
+control,estado,detalle,alcance
+Meses sin faltantes ni repetidos,OK,05/1987 a 10/2026,
+Sin valores no positivos,OK,,
+Últimos 24 meses: mensual = promedio de los diarios de la EIA (redondeo a 2 decimales),OK,máxima diferencia 0.0048 USD,
+Las series que devuelve el armador son las que declara (SERIES y AUXILIARES),OK,,

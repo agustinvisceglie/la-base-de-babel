@@ -191,6 +191,31 @@ class TestDescargaCondicional(BaseTemporal):
         self.assertTrue(registro["fecha_publicacion"].isna().all())
         self.assertEqual(len(list((self.raiz / "datos" / "crudos" / "indec" / "versiones").iterdir())), 2)
 
+    def test_mismo_contenido_no_guarda_otra_version(self):
+        """Fuente sin fecha cuya respuesta cambia fuera de los datos (como el tiempo de respuesta de la
+        API del BLS): si el comparador dice que los datos son los mismos, no se guarda otra versión."""
+        sin_fecha = {"fecha_publicacion": None, "etag": None, "bytes": 30}
+
+        def datos(contenido: bytes) -> bytes:  # compara todo menos la primera línea ("sobre" de la respuesta)
+            return contenido.split(b"\n", 1)[1]
+
+        def correr():
+            with mock.patch.object(d, "metadatos_http", return_value=sin_fecha), \
+                    mock.patch.object(d, "descargar", side_effect=self.bajar_simulado):
+                return d.descargar_condicional(URL, "bls", "cpi.json", mismo_contenido=lambda v, n: datos(v) == datos(n))
+        self.contenido["actual"] = b"tiempo=20\nanio,valor\n2026,1\n"
+        primera = correr()
+        self.contenido["actual"] = b"tiempo=35\nanio,valor\n2026,1\n"
+        segunda = correr()
+        self.assertTrue(primera["version_nueva"])
+        self.assertTrue(segunda["verificado_sin_cambios"])
+        self.assertEqual(segunda["version"], primera["version"])
+        self.assertEqual(segunda["origen_fecha"], d.ORIGEN_SIN_FECHA_MISMO_CONTENIDO)
+        self.contenido["actual"] = b"tiempo=40\nanio,valor\n2026,9\n"
+        tercera = correr()
+        self.assertTrue(tercera["version_nueva"])
+        self.assertEqual(len(self.registro()), 2)
+
     def test_sin_fecha_ni_tamanio_de_la_fuente_usa_el_de_la_ultima_version(self):
         self.correr({"fecha_publicacion": None, "etag": None, "bytes": 18})
         resultado, bajar = self.correr({"fecha_publicacion": None, "etag": None, "bytes": None})

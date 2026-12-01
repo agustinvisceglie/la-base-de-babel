@@ -67,6 +67,8 @@ LIMITE_SIN_OK_BYTES = 1_000_000_000  # regla 8 del instructivo: más de 1 GB en 
 LIMITE_SIN_FECHA_BYTES = 50_000_000
 ORIGEN_SIN_FECHA = "sin fecha ni ETag de la fuente: se usa la fecha de descarga"
 ORIGEN_SIN_FECHA_SIN_CAMBIOS = "sin fecha ni ETag de la fuente: verificada por hash en la fecha de descarga, sin cambios"
+ORIGEN_SIN_FECHA_MISMO_CONTENIDO = ("sin fecha ni ETag de la fuente: verificada en la fecha de descarga; el archivo difiere "
+                                    "solo fuera de los datos (los datos son los de la última versión)")
 
 # Modo de la corrida (lo fija actualizar.py con configurar()).
 _MODO = {"sin_descargar": False, "crudos_al": None, "ok_mas_de_1gb": False}
@@ -278,6 +280,21 @@ def metadatos_http(url: str) -> dict | None:
         respuesta.raise_for_status()
     except requests.RequestException:
         return None
+    return _metadatos_de_encabezados(respuesta)
+
+
+def metadatos_get(url: str) -> dict | None:
+    """Lo mismo que metadatos_http, para servidores que no responden HEAD (por ejemplo, FRED y la API
+    del BLS): pide la URL con GET, lee solo los encabezados y corta la conexión sin bajar el cuerpo."""
+    try:
+        with requests.get(url, headers=ENCABEZADOS, timeout=60, stream=True, allow_redirects=True) as respuesta:
+            respuesta.raise_for_status()
+            return _metadatos_de_encabezados(respuesta)
+    except requests.RequestException:
+        return None
+
+
+def _metadatos_de_encabezados(respuesta: requests.Response) -> dict:
     ultima_modificacion = respuesta.headers.get("Last-Modified")
     if ultima_modificacion:
         try:
@@ -309,12 +326,16 @@ def _misma_publicacion(fila: pd.Series, metadatos: dict) -> bool:
 
 
 def descargar_condicional(url: str, organismo: str, nombre: str, recurso: str | None = None,
-                          obtener_metadatos=None, timeout: int = 600) -> dict:
+                          obtener_metadatos=None, timeout: int = 600, mismo_contenido=None) -> dict:
     """Baja `url` solo si cambió, y la guarda como versión comprimida (sin copia "vigente").
 
     `obtener_metadatos(url)` devuelve {"fecha_publicacion", "etag", "bytes"} (y opcionalmente
     "origen", de dónde sale la fecha) o None si la fuente no responde. Por defecto, los encabezados
     HTTP (metadatos_http); el lector de la SE pasa los del portal CKAN.
+    `mismo_contenido(viejo, nuevo)` (opcional, solo para fuentes sin fecha ni ETag): compara los bytes
+    de la última versión con los recién bajados cuando el hash difiere; si devuelve True, no se guarda
+    una versión nueva y solo se anota la verificación. Sirve para respuestas que cambian en algo que no
+    son los datos (por ejemplo, el tiempo de respuesta que agrega la API del BLS).
 
     - Si la corrida es sin descargar o con crudos al AAAA-MM-DD, no usa internet: devuelve la versión
       registrada que corresponde.
@@ -332,7 +353,7 @@ def descargar_condicional(url: str, organismo: str, nombre: str, recurso: str | 
         raise DescargaFrenada(f"La fuente no respondió los encabezados de {url}: {nombre} queda sin verificar.")
     ultima = _ultima_fila(relativo)
     if not metadatos["fecha_publicacion"] and not metadatos["etag"]:
-        return _descargar_sin_fecha(url, logico, relativo, organismo, recurso, metadatos, ultima)
+        return _descargar_sin_fecha(url, logico, relativo, organismo, recurso, metadatos, ultima, mismo_contenido)
     if ultima is not None and _misma_publicacion(ultima, metadatos) and (RAIZ / ultima["version"]).exists():
         return {**ultima.drop(labels="_orden").to_dict(), "descargado": False}
     temporal = logico.with_name(logico.name + ".descarga")
@@ -357,7 +378,7 @@ def tamanio_conocido(metadatos: dict, ultima: pd.Series | None) -> int | None:
 
 
 def _descargar_sin_fecha(url: str, logico: Path, relativo: str, organismo: str, recurso: str | None,
-                         metadatos: dict, ultima: pd.Series | None) -> dict:
+                         metadatos: dict, ultima: pd.Series | None, mismo_contenido=None) -> dict:
     """Regla 8 (a) y (b): la fuente no informa fecha de publicación ni ETag.
     - Si se sabe que pesa menos de 50 MB: se baja y se compara el hash con las versiones guardadas.
       Si es una versión que ya estaba, solo se anota la verificación en el registro de descargas de
@@ -373,6 +394,12 @@ def _descargar_sin_fecha(url: str, logico: Path, relativo: str, organismo: str, 
     temporal = logico.with_name(logico.name + ".descarga")
     registro = descargar(url, temporal)
     registro["archivo"] = relativo
+    if (mismo_contenido is not None and ultima is not None and registro["sha256"] != ultima["sha256"]
+            and (RAIZ / ultima["version"]).exists()
+            and mismo_contenido(leer_bytes(ultima["version"]).read(), temporal.read_bytes())):
+        temporal.unlink()  # los datos son los de la última versión: no se guarda otra
+        return {**ultima.drop(labels="_orden").to_dict(), "descargado": True, "verificado_sin_cambios": True,
+                "origen_fecha": ORIGEN_SIN_FECHA_MISMO_CONTENIDO}
     resultado = guardar_version(registro, None, origen_fecha=ORIGEN_SIN_FECHA, organismo=organismo,
                                 recurso=recurso, origen=temporal)
     temporal.unlink()  # el contenido quedó como versión comprimida (nueva o ya guardada)

@@ -1,0 +1,9 @@
+control,estado,detalle,alcance
+Meses sin faltantes ni repetidos,OK,"01/2003 a 10/2026, 286 meses",
+Cuenta corriente cambiaria = bienes + servicios + ingreso primario + ingreso secundario,OK,máxima diferencia 0.000000,
+Billetes y divisas del SPNF: neto (bal040) = ingresos (bal041) - egresos (bal042),OK,máxima diferencia 0.000000,
+Cuenta corriente + cuenta capital + cuenta financiera + concepto no informado = variación de reservas por transacciones,OK,máxima diferencia 0.0000 millones de USD,
+Suma de los 12 meses = total anual publicado en la misma hoja,OK,23 años; máxima diferencia 0.000000,
+Personas humanas: hay dato todos los meses desde 01/2007,OK,238 meses,
+Compras netas del SPNF 2025 contra CEPA (32.340),OK,base 32339.7; diferencia -0.3 (CEPA redondea a millones),
+Las series que devuelve el armador son las que declara (SERIES y AUXILIARES),OK,,

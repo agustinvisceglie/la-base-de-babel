@@ -1,0 +1,5 @@
+control,estado,detalle,alcance
+Trimestres estimados con la regla de la sección 24.2 (marcados en la columna fuente),EVIDENCIA,2026T3: real -1.45% e IPC +33.57% interanual (estimado: trimestre transcurrido sin dato); 2026T4: real -0.13% e IPC +32.01% interanual (estimado: trimestre futuro),
+Prueba hacia atrás de la regla del trimestre transcurrido (últimos 4 trimestres publicados),EVIDENCIA,2025T3: -0.78%; 2025T4: +0.37%; 2026T1: +1.42%; 2026T2: +0.53%,
+El año del último IPC tiene sus 4 trimestres (publicados o estimados),OK,hasta 2026T4,
+Las series que devuelve el armador son las que declara (SERIES y AUXILIARES),OK,,

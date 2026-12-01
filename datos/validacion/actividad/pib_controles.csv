@@ -1,0 +1,7 @@
+control,estado,detalle,alcance
+PIB trimestral: períodos sin faltantes ni repetidos desde 2004,OK,"01/2004 a 04/2026, 90 períodos",
+EMAE mensual: períodos sin faltantes ni repetidos desde 2004,OK,"01/2004 a 09/2026, 273 períodos",
+PIB a precios corrientes: total anual publicado = promedio de los 4 trimestres (trimestres anualizados),OK,máxima diferencia 0.000000 millones de pesos,
+PIB a precios de 2004: total anual publicado = promedio de los 4 trimestres (trimestres anualizados),OK,máxima diferencia 0.000004 millones de pesos,
+Último trimestre del PIB y último mes del EMAE contra el texto de sus páginas del INDEC (redondeo a 1 decimal),OK,"PIB a precios de 2004, variación interanual 2026T2: 1.97 contra 2.0; EMAE original, variación interanual 09/2026: -1.20 contra -1.2",
+Las series que devuelve el armador son las que declara (SERIES y AUXILIARES),OK,,

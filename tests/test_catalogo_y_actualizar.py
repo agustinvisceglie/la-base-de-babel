@@ -159,6 +159,10 @@ class TestActualizar(unittest.TestCase):
         self.assertFalse((self.raiz / "datos" / "series" / "sector_externo" / "comex.csv").exists())
         self.assertFalse((self.raiz / "datos" / "series" / "energia" / "balanza.csv").exists())  # depende del frenado
         self.assertEqual(self.corridas().iloc[-1]["resultado"], "error")
+        # Las series que nunca se escribieron no entran al catálogo, y catálogo y series siguen coincidiendo.
+        catalogo_nuevo = catalogo.leer_catalogo(self.raiz)
+        self.assertEqual(len(catalogo_nuevo), 0)
+        self.assertEqual(catalogo.verificar_catalogo(catalogo_nuevo, self.armadores("REVISAR"), self.raiz), ([], []))
 
     def test_excepcion_aprobada_deja_escribir_y_propuesta_no(self):
         excepcion = {"id": "1", "bloque": "sector_externo", "control": "Total = suma de rubros", "alcance": "2026-02",

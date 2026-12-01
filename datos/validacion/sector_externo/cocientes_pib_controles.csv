@@ -1,0 +1,4 @@
+control,estado,detalle,alcance
+"Cuenta corriente en % del PIB (control A 3500) contra Cancillería (2T 2026, 1T 2026 y 2025; un decimal)",DIFERENCIAS,"2026T2: 1.11 contra 1.1 (con la cuenta corriente de la primera publicación, 2214: 1.11); 2026T1: -1.40 contra -1.0 (con la cuenta corriente de la primera publicación, -1651: -0.96); 2025: -1.14 contra -1.1 (con la cuenta corriente de la primera publicación, -7582: -1.11)",
+Trimestres con PIB en dólares (tres meses de tipo de cambio),EVIDENCIA,2004T1 a 2026T3; no se proyecta el tipo de cambio,
+Las series que devuelve el armador son las que declara (SERIES y AUXILIARES),OK,,

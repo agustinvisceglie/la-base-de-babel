@@ -484,3 +484,181 @@ def leer_rubros_usos_mensual(ruta: Path) -> pd.DataFrame:
     largo = pd.read_excel(leer_bytes(ruta), dtype={"año": int, "mes": int})
     largo["fecha"] = pd.to_datetime(dict(year=largo["año"], month=largo["mes"], day=1))
     return largo
+
+
+# ---------------------------------------------------------------------------------------------
+# Índices de precios y cantidades del comercio exterior (Paso 3d; criterios, sección 2)
+# Página: https://www.indec.gob.ar/Nivel4/Tema/3/2/41. Base 2004 = 100. Precios de Paasche;
+# cantidades = valor / precio (Laspeyres). Nota metodológica del informe técnico de cada trimestre.
+# ---------------------------------------------------------------------------------------------
+URL_CUADROS = URL_INDEC + "/ftp/cuadros/economia/"
+INDICES_MENSUALES = {"expo": URL_CUADROS + "serie_mensual_indices_expo.xls",       # grandes rubros, desde 01/2004
+                     "impo": URL_CUADROS + "serie_mensual_indices_impo_ue.xls"}    # usos económicos, desde 01/2004
+INDICES_TRIMESTRALES = {"expo": URL_CUADROS + "sh_indicesexpgr_04.xls",            # grandes rubros, desde 2004
+                        "impo": URL_CUADROS + "sh_indicesimpue_04.xls"}            # usos económicos, desde 1986
+MESES_NOMBRE_MAYUS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre",
+                      "Octubre", "Noviembre", "Diciembre"]
+
+
+def _columnas_del_grupo(hoja: xlrd.sheet.Sheet, fila_grupos: int, etiqueta: str) -> tuple[int, int, int]:
+    """Columnas (valor, precio, cantidad) del rubro o uso cuyo encabezado empieza con `etiqueta`.
+    Verifica que la fila siguiente diga Valor / Precio(s) / Cantidad(es) en ese orden."""
+    columnas = [c for c in range(hoja.ncols) if _texto(hoja.cell_value(fila_grupos, c)).startswith(etiqueta)]
+    if len(columnas) != 1:
+        raise ValueError(f"{hoja.name}: se esperaba un encabezado '{etiqueta}' y hay {len(columnas)}")
+    c = columnas[0]
+    rotulos = [_texto(hoja.cell_value(fila_grupos + 1, c + k)).lower() for k in range(3)]
+    if not (rotulos[0].startswith("valor") and rotulos[1].startswith("precio") and rotulos[2].startswith("cantidad")):
+        raise ValueError(f"{hoja.name}: debajo de '{etiqueta}' se esperaba Valor, Precio y Cantidad y hay {rotulos}")
+    return c, c + 1, c + 2
+
+
+def _fila_de_encabezados(hoja: xlrd.sheet.Sheet) -> int:
+    return next(r for r in range(10) if _texto(hoja.cell_value(r, 0)).startswith("Período"))
+
+
+def leer_indices_mensuales(ruta: Path, etiqueta: str) -> pd.DataFrame:
+    """Lee serie_mensual_indices_expo.xls o serie_mensual_indices_impo_ue.xls y devuelve, para el
+    rubro o uso cuyo encabezado empieza con `etiqueta` (por ejemplo "Combustibles y energ"), una tabla
+    mensual con índice `fecha` y columnas valor, precio, cantidad (base 2004 = 100) y provisorio
+    (el año viene marcado con * en la fuente). La columna 0 trae el año solo en enero; la 1, el mes."""
+    hoja = _libro(ruta).sheet_by_index(0)
+    fila_grupos = _fila_de_encabezados(hoja)
+    columnas = _columnas_del_grupo(hoja, fila_grupos, etiqueta)
+    filas, anio, provisorio = [], None, False
+    for r in range(fila_grupos + 2, hoja.nrows):
+        celda_anio, mes = _texto(hoja.cell_value(r, 0)), _texto(hoja.cell_value(r, 1))
+        if re.fullmatch(r"\d{4}(\.0)?\*?", celda_anio):
+            anio, provisorio = int(celda_anio[:4]), celda_anio.endswith("*")
+        if mes not in MESES_NOMBRE_MAYUS:
+            continue
+        valores = [hoja.cell_value(r, c) for c in columnas]
+        if any(v in ("", None) for v in valores):
+            continue
+        filas.append({"fecha": pd.Timestamp(anio, MESES_NOMBRE_MAYUS.index(mes) + 1, 1), "valor": float(valores[0]),
+                      "precio": float(valores[1]), "cantidad": float(valores[2]), "provisorio": provisorio})
+    tabla = pd.DataFrame(filas).set_index("fecha")
+    if tabla.index.duplicated().any():
+        raise ValueError(f"{ruta.name}: meses repetidos")
+    return tabla
+
+
+def leer_indices_trimestrales(ruta: Path, etiqueta: str) -> pd.DataFrame:
+    """Lee sh_indicesexpgr_04.xls o sh_indicesimpue_04.xls (índices trimestrales) y devuelve, para el
+    rubro o uso de `etiqueta`, una tabla con índice `fecha` (primer día del trimestre) y columnas
+    valor, precio, cantidad y provisorio. La columna 0 dice "2004     1º trim." y, en los trimestres
+    siguientes del mismo año, solo "2º trim."; los años provisorios llevan * ("2026*   1º trim.")."""
+    hoja = _libro(ruta).sheet_by_index(0)
+    fila_grupos = _fila_de_encabezados(hoja)
+    columnas = _columnas_del_grupo(hoja, fila_grupos, etiqueta)
+    filas, anio, provisorio = [], None, False
+    for r in range(fila_grupos + 2, hoja.nrows):
+        texto = _texto(hoja.cell_value(r, 0))
+        encontrado = re.match(r"^(\d{4})(\*?)\s+", texto)
+        if encontrado:
+            anio, provisorio = int(encontrado.group(1)), encontrado.group(2) == "*"
+        trimestre = re.search(r"([1-4])\D{0,2}\s*trim", texto)
+        if not trimestre or anio is None:
+            continue
+        valores = [hoja.cell_value(r, c) for c in columnas]
+        if any(v in ("", None) for v in valores):
+            continue
+        filas.append({"fecha": pd.Timestamp(anio, 3 * int(trimestre.group(1)) - 2, 1), "valor": float(valores[0]),
+                      "precio": float(valores[1]), "cantidad": float(valores[2]), "provisorio": provisorio})
+    tabla = pd.DataFrame(filas).set_index("fecha")
+    if tabla.index.duplicated().any():
+        raise ValueError(f"{ruta.name}: trimestres repetidos")
+    return tabla
+
+
+def _numeros_de_fila(hoja: xlrd.sheet.Sheet, prefijo: str, nombre: str) -> list[float]:
+    """Los números de la única fila cuya etiqueta (columna 0 o 1) empieza con `prefijo`."""
+    filas = [(r, c) for r in range(hoja.nrows) for c in (0, 1) if _texto(hoja.cell_value(r, c)).startswith(prefijo)]
+    if len(filas) != 1:
+        raise ValueError(f"{nombre}, {hoja.name}: se esperaba una fila '{prefijo}' y hay {len(filas)}")
+    r, c = filas[0]
+    return [hoja.cell_value(r, k) for k in range(c + 1, hoja.ncols) if isinstance(hoja.cell_value(r, k), float)]
+
+
+def leer_variaciones_precio_cantidad(ruta: Path) -> dict:
+    """Lee, del Excel de cuadros de un informe del ICA, las "Variaciones porcentuales de los índices
+    de valores, precios y cantidades" del mes (contra el mismo mes del año anterior) y del acumulado
+    del año. Son la primera publicación del INDEC de esas variaciones.
+
+    Dos formatos (se reconocen solos):
+        - hasta el informe del 19/10/2026: dos cuadros, uno del mes y otro del acumulado (en el informe
+          del 20/01/2026, el 3 y el 4), con la etiqueta en la columna 1 y valor, precio y cantidad;
+        - desde el informe del 19/11/2026: un solo cuadro (el 5) con "Mensual" y "Acumulado" lado a
+          lado (seis números por fila) y la etiqueta en la columna 0.
+    Devuelve {"mes": {...}, "acumulado": {...}, "hojas": {...}}: cada uno con el período (texto del
+    cuadro) y, para "cye" (exportaciones de Combustibles y energía) y "cyl" (importaciones de
+    Combustibles y lubricantes), las variaciones % de valor, precio y cantidad."""
+    libro = _libro(ruta)
+
+    def plano(texto) -> str:
+        return re.sub(r"\s+", " ", _texto(texto))
+
+    def titulo_de(hoja) -> str:  # el título puede ocupar más de una fila
+        return plano(" ".join(_texto(hoja.cell_value(r, 0)) for r in range(min(3, hoja.nrows))))
+
+    hojas = [h for h in libro.sheets() if h.nrows > 3 and h.name.startswith("c") and
+             re.match(r"^Cuadro \d+\. Variaciones porcentuales de los índices de valores, precios y cantidades", titulo_de(h))]
+    prefijos = (("cye", "Combustibles y energ"), ("cyl", "Combustibles y lubricantes"))
+    resultado = {"hojas": {}}
+
+    def periodo(hoja) -> str:
+        """El texto "<Mes> de AAAA respecto a ..." o "Acumulado hasta ...": en una fila propia o al final del título."""
+        for r in range(0, 6):
+            texto = plano(hoja.cell_value(r, 0))
+            encontrado = re.search(r"((?:Acumulado hasta )?\w+ de \d{4} respecto.*)$", texto)
+            if encontrado:
+                return encontrado.group(1)
+        raise ValueError(f"{ruta.name}, {hoja.name}: no se encontró el período del cuadro")
+
+    if len(hojas) == 1 and "Mensual" not in [_texto(hojas[0].cell_value(2, c)) for c in range(hojas[0].ncols)]:
+        # Informe de enero, formato viejo: un solo cuadro (el mes y el acumulado son lo mismo).
+        hoja = hojas[0]
+        titulo = periodo(hoja)
+        if not titulo.lower().startswith("enero"):
+            raise ValueError(f"{ruta.name}: un solo cuadro de variaciones y no es de enero ({titulo})")
+        lectura = {"periodo": titulo}
+        for flujo, prefijo in prefijos:
+            numeros = _numeros_de_fila(hoja, prefijo, ruta.name)
+            lectura[flujo] = {"valor_pct": numeros[0], "precio_pct": numeros[1], "cantidad_pct": numeros[2]}
+        return {"mes": lectura, "acumulado": lectura, "hojas": {"mes": hoja.name, "acumulado": hoja.name}}
+    def es_acumulado(hoja, titulo: str) -> bool:
+        """Por el título ("Acumulado hasta ...") o por el encabezado de las columnas: en el informe del
+        19/03/2025 los dos cuadros dicen "Febrero de 2025" en el título, pero el del acumulado dice
+        "Primer bimestre de 2025" arriba de los números."""
+        encabezados = " ".join(_texto(hoja.cell_value(r, c)) for r in range(2, min(7, hoja.nrows)) for c in range(1, hoja.ncols))
+        return titulo.lower().startswith("acumulado") or bool(re.search(r"acumulado|bimestre|trimestre|semestre", encabezados, re.I))
+
+    if len(hojas) == 2:  # formato viejo: un cuadro por período
+        for hoja in hojas:
+            titulo = periodo(hoja)
+            clave = "acumulado" if es_acumulado(hoja, titulo) else "mes"
+            if clave in resultado:
+                raise ValueError(f"{ruta.name}: dos cuadros de variaciones del mismo tipo ({clave})")
+            lectura = {"periodo": titulo}
+            for flujo, prefijo in prefijos:
+                numeros = _numeros_de_fila(hoja, prefijo, ruta.name)
+                if len(numeros) < 3:
+                    raise ValueError(f"{ruta.name}, {hoja.name}: la fila '{prefijo}' no trae valor, precio y cantidad")
+                lectura[flujo] = {"valor_pct": numeros[0], "precio_pct": numeros[1], "cantidad_pct": numeros[2]}
+            resultado[clave], resultado["hojas"][clave] = lectura, hoja.name
+        return resultado
+    if len(hojas) == 1:  # formato nuevo: mensual y acumulado en el mismo cuadro
+        hoja = hojas[0]
+        encabezado = [_texto(hoja.cell_value(2, c)) for c in range(hoja.ncols)]
+        if "Mensual" not in encabezado or "Acumulado" not in encabezado:
+            raise ValueError(f"{ruta.name}, {hoja.name}: se esperaban las columnas 'Mensual' y 'Acumulado'")
+        for clave, desde in (("mes", 0), ("acumulado", 3)):
+            lectura = {"periodo": f"{'Mensual' if clave == 'mes' else 'Acumulado'} ({hoja.name}; ver el título del cuadro)"}
+            for flujo, prefijo in prefijos:
+                numeros = _numeros_de_fila(hoja, prefijo, ruta.name)
+                if len(numeros) < 6:
+                    raise ValueError(f"{ruta.name}, {hoja.name}: la fila '{prefijo}' no trae mensual y acumulado")
+                lectura[flujo] = {"valor_pct": numeros[desde], "precio_pct": numeros[desde + 1], "cantidad_pct": numeros[desde + 2]}
+            resultado[clave], resultado["hojas"][clave] = lectura, hoja.name
+        return resultado
+    raise ValueError(f"{ruta.name}: no se encontró el cuadro de variaciones de precios y cantidades ({len(hojas)} hojas)")

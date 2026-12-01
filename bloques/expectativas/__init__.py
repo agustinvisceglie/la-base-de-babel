@@ -1,1 +1,1 @@
-"""Bloque 8, expectativas. Armadores: se agregan cuando llega el bloque (ver instructivo-code.md)."""
+"""Bloque 8, expectativas. Armadores (Paso 3d): rem.py (medianas del REM para el PIB nominal). El resto llega en el Paso 12."""

@@ -10,6 +10,9 @@ Qué hace (lector: no convierte unidades, no agrupa, no suma, no elige variantes
     - versiones_pozos() y leer_pozos_version(): las versiones guardadas de un archivo por pozo (las
       usa la regla de la clasificación más reciente).
     - descargar_sesco_diaria(): producción promedio diaria por cuenca (SESCO), tal como viene. Solo controles.
+    - descargar_gas_mixta(): la serie "Producción gas sesco + Tight y Shale capítulo IV" (convencional de
+      SESCO más shale y tight del Capítulo IV), sumada por mes y concepto. Solo control: es la que
+      coincide con las cifras de gas de los comunicados (Paso 3d-1).
     - revisar_portal() y autorizar_descarga(): antes de bajar, comparan la fecha de publicación del
       portal con la registrada; frenan si el portal no responde o si lo que cambió pasa 1 GB sin ok
       (regla 8 del instructivo). Ninguna función baja a ciegas.
@@ -85,6 +88,10 @@ SESCO_DIARIA = {
     "gas": ("sesco_gas_promedio_diario_cuenca.csv", URL_SESCO + "6a7866a1-723f-420c-898f-c482613646c5/download/"
             "produccin-de-gas-promedio-diaria-por-cuenca.csv"),
 }
+# Serie "mixta" de gas que publica la SE: convencional de SESCO más shale y tight del Capítulo IV, por
+# yacimiento (Paso 3d, decisión 8 del 01/12/2026: control). Unos 100 MB por versión.
+GAS_MIXTA = ("gas_sesco_tight_shale_capitulo_iv_por_yacimiento.csv", URL_SESCO + "931cfb07-37b7-414a-ae8b-528dff6f9f14/download/"
+             "produccin-gas-sesco-tight-y-shale-captulo-iv-por-yacimiento.csv")
 
 # Columnas de los archivos por pozo que se usan (el archivo trae 38 a 40).
 COLUMNAS_POZOS = ["anio", "mes", "idpozo", "prod_pet", "prod_gas", "formprod", "tipo_de_recurso",
@@ -213,6 +220,21 @@ def descargar_sesco_diaria() -> tuple[dict[str, pd.DataFrame], list[dict]]:
         tablas[clave], registro = _bajar(nombre, url)
         registros.append(registro)
     return tablas, registros
+
+
+def descargar_gas_mixta() -> tuple[pd.DataFrame, dict]:
+    """Serie mixta de gas de la SE ("Producción gas sesco + Tight y Shale capítulo IV"), por yacimiento:
+    revisa el portal (regla 8), la baja si cambió y devuelve la suma de cada mes por concepto
+    ("Producción convencional", "Shale gas", "Tight gas"), en miles de m3 del mes, tal como vienen
+    (columna cantidad_mm3; Mm3 = miles de m3, Res. SE 319/1993, Adjunto II, punto 2.3)."""
+    nombre, url = GAS_MIXTA
+    if not d.sin_red():
+        autorizar_descarga(revisar_portal([GAS_MIXTA]))
+    tabla, registro = _bajar(nombre, url, columnas=["anio", "mes", "concepto", "cantidad_mm3"])
+    tabla["fecha"] = pd.to_datetime(dict(year=tabla["anio"], month=tabla["mes"], day=1))
+    mensual = tabla.pivot_table(index="fecha", columns="concepto", values="cantidad_mm3", aggfunc="sum").sort_index()
+    mensual.columns.name = None
+    return mensual, registro
 
 
 if __name__ == "__main__":

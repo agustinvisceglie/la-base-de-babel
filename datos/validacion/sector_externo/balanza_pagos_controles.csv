@@ -1,0 +1,7 @@
+control,estado,detalle,alcance
+Trimestres sin faltantes ni repetidos desde el primer trimestre de 2006,OK,"2006T1 a 2026T2, 82 trimestres",
+Cuenta corriente = bienes + servicios + ingreso primario + ingreso secundario,OK,máxima diferencia 0.000000 millones de USD,
+Ingreso primario = utilidades y dividendos + intereses + remuneración de empleados (cuadro 14 contra cuadro 1),OK,máxima diferencia 0.000000 millones de USD,
+Suma de los 4 trimestres = total anual publicado (cuenta corriente),OK,máxima diferencia 0.000000,
+Último trimestre contra el texto del informe del INDEC (cuenta corriente y sus 4 componentes),OK,segundo trimestre de 2026: máxima diferencia 0.45 millones de USD (el texto redondea),
+Las series que devuelve el armador son las que declara (SERIES y AUXILIARES),OK,,

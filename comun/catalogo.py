@@ -225,14 +225,19 @@ def _estado_validacion(serie_id: str, bloque: str, controles_a_revisar: str, aud
 
 def armar_catalogo(lista: list[Armador], corridas: dict, anterior: pd.DataFrame, auditorias: pd.DataFrame,
                    raiz: Path = RAIZ) -> pd.DataFrame:
-    """Una fila por serie declarada. `corridas`: {ruta del armador: datos de esta corrida} solo para los
-    armadores que escribieron sus series en esta corrida; para los demás se conservan los datos de
-    corrida del catálogo anterior."""
+    """Una fila por serie declarada que ya está en la base. `corridas`: {ruta del armador: datos de esta
+    corrida} solo para los armadores que escribieron sus series en esta corrida; para los demás se
+    conservan los datos de corrida del catálogo anterior.
+    Una serie entra al catálogo recién cuando su armador escribió su archivo por primera vez (por ejemplo,
+    un armador frenado por un control sin excepción aprobada todavía no tiene series en la base; la
+    corrida igual termina con error y lo dice). Cambio del Paso 3d-2, 01/12/2026."""
     anterior = anterior.set_index("id") if len(anterior) else anterior
     filas = []
     for armador in lista:
         corrida = corridas.get(armador.ruta)
         for serie in armador.series:
+            if not ruta_serie(armador.bloque, serie["archivo"], raiz).exists():
+                continue  # el armador todavía no escribió esta serie (ver la docstring)
             fila = {c: serie[c] for c in CAMPOS_DECLARADOS if c not in ("archivo",)}
             fila.update({"id": serie["id"], "bloque": armador.bloque, "armador": armador.ruta,
                          "archivo": ruta_serie(armador.bloque, serie["archivo"], raiz).relative_to(raiz).as_posix()})

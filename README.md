@@ -13,7 +13,7 @@ Una base de series económicas y energéticas de la Argentina, armadas una sola 
 ```
 actualizar.py      un comando: baja (si cambió), arma y controla la base; regenera el catálogo
 catalogo_series.csv  una fila por serie: fuente, unidad, criterio, inicio, fin, uso y estado de validación
-comun/             código común: descargas y versiones, controles, catálogo, respaldo
+comun/             código común: descargas y versiones, controles, catálogo, respaldo y PIB nominal (sección 24.2)
 lectores/          uno por organismo: bajan y leen los archivos tal como los publica la fuente
 bloques/           armadores por bloque (sector externo, energía, ...): aplican los criterios y controlan
 datos/

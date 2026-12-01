@@ -1,0 +1,4 @@
+control,estado,detalle,alcance
+Meses sin faltantes ni repetidos,OK,03/2002 a 10/2026,
+TCNPM publicado = promedio de los valores diarios publicados del A 3500 (todos los meses),OK,máxima diferencia 0.000050 pesos (redondeo a 4 decimales); último mes 10/2026: 1525.0191,
+Las series que devuelve el armador son las que declara (SERIES y AUXILIARES),OK,,
