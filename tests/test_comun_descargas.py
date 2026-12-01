@@ -384,6 +384,16 @@ class TestEsperarTurno(unittest.TestCase):
             d.esperar_turno("https://lento.gob.ar/y")           # Crawl-delay de 10: espera 10
         self.assertEqual(dormido, [3.0, 10.0])
 
+    def test_sitio_frenado_no_se_consulta(self):
+        with mock.patch.object(d, "SITIOS_FRENADOS", {"api.bls.gov": "robots.txt prohíbe todo"}), \
+                mock.patch.object(d.requests, "head") as head, mock.patch.object(d.requests, "get") as get:
+            with self.assertRaises(d.DescargaFrenada):
+                d.metadatos_http("https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0")
+            with self.assertRaises(d.DescargaFrenada):
+                d.metadatos_get("https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0")
+            head.assert_not_called()
+            get.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

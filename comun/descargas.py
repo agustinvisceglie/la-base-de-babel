@@ -79,17 +79,29 @@ ORIGEN_SIN_FECHA_MISMO_CONTENIDO = ("sin fecha ni ETag de la fuente: verificada 
 _MODO = {"sin_descargar": False, "crudos_al": None, "ok_mas_de_1gb": False}
 
 # Regla 11 del instructivo (01/12/2026): al menos 5 segundos entre consultas al mismo sitio, o el
-# Crawl-delay de su robots.txt si es mayor. CRAWL_DELAY = {sitio: segundos}; hoy vacío: ninguno de los
-# sitios revisados (BCRA el 01/12/2026; InfoLEG no tiene robots.txt) fija uno.
+# Crawl-delay de su robots.txt si es mayor. CRAWL_DELAY = {sitio: segundos}, de los robots.txt revisados
+# el 01/12/2026 (Paso 4, revisión de fuentes): datos.gob.ar y www.argentina.gob.ar fijan 10 segundos. Hoy
+# ningún lector los consulta; queda para cuando lo haga.
 PAUSA_MINIMA_SEGUNDOS = 5.0
-CRAWL_DELAY: dict[str, float] = {}
+CRAWL_DELAY: dict[str, float] = {"datos.gob.ar": 10.0, "www.argentina.gob.ar": 10.0}
+# Sitios cuyo robots.txt o términos de uso prohíben lo que hace el lector (regla 11: "en ese caso, frenás").
+# Ninguna consulta automática llega a ellos hasta que Agustín decida; las versiones ya guardadas se pueden
+# seguir usando con --sin-descargar o --crudos-al.
+SITIOS_FRENADOS: dict[str, str] = {
+    "api.bls.gov": "su robots.txt prohíbe todo (User-agent: * / Disallow: /), revisado el 01/12/2026; decisión pendiente (informe paso-4-fuentes)",
+    "fred.stlouisfed.org": "sus términos dicen \"Don't do any data mining, scraping or extraction of FRED data\" (https://fred.stlouisfed.org/legal/), "
+                           "revisado el 01/12/2026; decisión pendiente (informe paso-4-fuentes)",
+}
 _ULTIMA_CONSULTA: dict[str, float] = {}
 
 
 def esperar_turno(url: str) -> None:
     """Espera lo necesario para que entre esta consulta y la anterior al mismo sitio pasen al menos
-    PAUSA_MINIMA_SEGUNDOS (o el Crawl-delay del sitio, si es mayor), y anota la hora de esta."""
+    PAUSA_MINIMA_SEGUNDOS (o el Crawl-delay del sitio, si es mayor), y anota la hora de esta. Si el sitio
+    está en SITIOS_FRENADOS, frena sin consultar (DescargaFrenada)."""
     sitio = urlparse(url).netloc.lower()
+    if sitio in SITIOS_FRENADOS:
+        raise DescargaFrenada(f"{sitio}: {SITIOS_FRENADOS[sitio]}. No se consulta (regla 11 del instructivo).")
     pausa = max(PAUSA_MINIMA_SEGUNDOS, CRAWL_DELAY.get(sitio, 0.0))
     anterior = _ULTIMA_CONSULTA.get(sitio)
     if anterior is not None:
