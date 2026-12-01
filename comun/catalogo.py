@@ -8,9 +8,14 @@ Qué hace:
         AUXILIARES   (opcional) {archivo: [columnas que no son series]}, por ejemplo dias_del_mes;
         DEPENDE_DE   (opcional) ids de series de otros armadores que usa;
         FORMATO      (opcional) {archivo: formato de los números al escribir, por ejemplo "%.4f"};
+        REGISTROS_DERIVADOS (opcional) archivos de datos/registros/ que el armador genera con código a
+                     partir de un registro cargado a mano (por ejemplo, regimen_cambiario.csv, que sale
+                     de hitos_cambiarios.csv). Nunca puede ser uno de REGISTROS_PROTEGIDOS (Paso 4,
+                     01/12/2026);
         armar()      devuelve {"series": {archivo: tabla con índice fecha}, "controles": tabla
                      (control, estado, detalle, alcance), "validacion": {nombre: tabla o texto},
-                     "registros": [registros de descarga, con fecha_publicacion y sha256]}.
+                     "registros": [registros de descarga, con fecha_publicacion y sha256] y, si los
+                     declara, "registros_derivados": {nombre: (tabla, opciones de to_csv)}}.
     - validar_declaracion(): que cada serie declare todos los campos y con valores válidos.
     - resolver(): qué armadores corren y en qué orden (todo, un bloque o una serie, más lo que necesitan).
     - armar_catalogo(): arma catalogo_series.csv: los campos que declara cada armador, el inicio y el
@@ -43,6 +48,9 @@ from types import ModuleType
 import pandas as pd
 
 RAIZ = Path(__file__).resolve().parents[1]
+# Registros que se cargan a mano o que lleva el propio sistema: ningún armador los puede generar.
+REGISTROS_PROTEGIDOS = {"hitos_cambiarios.csv", "excepciones.csv", "auditorias.csv", "versiones_crudos.csv",
+                        "corridas.csv", "respaldos.csv"}
 
 CAMPOS_DECLARADOS = ["archivo", "columna", "nombre", "unidad", "frecuencia", "tipo", "precios", "ajuste_estacional",
                      "uso", "organismo", "rotulo", "fuente_id", "fuente_url", "lector", "criterio", "estimados",
@@ -77,6 +85,7 @@ class Armador:
     auxiliares: dict = field(default_factory=dict)
     depende_de: list = field(default_factory=list)
     formato: dict = field(default_factory=dict)
+    registros_derivados: list = field(default_factory=list)
 
 
 def id_serie(bloque: str, archivo: str, columna: str) -> str:
@@ -88,7 +97,8 @@ def desde_modulo(modulo: ModuleType, bloque: str, nombre: str, ruta: str) -> Arm
     series = [{**s, "id": id_serie(bloque, s["archivo"], s["columna"])} for s in getattr(modulo, "SERIES")]
     armador = Armador(bloque=bloque, nombre=nombre, ruta=ruta, modulo=modulo, series=series,
                       auxiliares=dict(getattr(modulo, "AUXILIARES", {})), depende_de=list(getattr(modulo, "DEPENDE_DE", [])),
-                      formato=dict(getattr(modulo, "FORMATO", {})))
+                      formato=dict(getattr(modulo, "FORMATO", {})),
+                      registros_derivados=list(getattr(modulo, "REGISTROS_DERIVADOS", [])))
     validar_declaracion(armador)
     return armador
 
@@ -119,6 +129,9 @@ def validar_declaracion(armador: Armador) -> None:
     repetidos = sorted({i for i in ids if ids.count(i) > 1})
     if repetidos:
         problemas.append(f"ids repetidos: {repetidos}")
+    protegidos = sorted(set(armador.registros_derivados) & REGISTROS_PROTEGIDOS)
+    if protegidos:
+        problemas.append(f"REGISTROS_DERIVADOS no puede incluir registros cargados a mano o del sistema: {protegidos}")
     if problemas:
         raise ValueError(f"Declaración inválida en {armador.ruta}:\n  " + "\n  ".join(problemas))
 
@@ -169,6 +182,11 @@ _RAIZ_DE_LA_CORRIDA = {"raiz": RAIZ}
 
 def usar_raiz(raiz: Path) -> None:
     _RAIZ_DE_LA_CORRIDA["raiz"] = Path(raiz)
+
+
+def ruta_registro(nombre: str) -> Path:
+    """Un archivo de datos/registros/ de la raíz de la corrida (por ejemplo, hitos_cambiarios.csv)."""
+    return _RAIZ_DE_LA_CORRIDA["raiz"] / "datos" / "registros" / nombre
 
 
 def leer_serie(bloque: str, archivo: str, indice_fecha: bool = True) -> pd.DataFrame:

@@ -15,6 +15,9 @@ Qué hace en cada corrida:
          ejemplo descargas.csv o descargas_produccion.csv) solo se escriben en una corrida normal: con
          --sin-descargar o --crudos-al no se bajó ni se verificó nada, y reescribirlos borraría la
          verificación real de la última corrida normal (aprobado por Agustín el 01/12/2026).
+       - Si el armador declara REGISTROS_DERIVADOS (por ejemplo, regimen_cambiario.csv, que sale de
+         hitos_cambiarios.csv), los escribe en datos/registros/. Solo los declarados, y nunca un
+         registro que se carga a mano (catalogo.REGISTROS_PROTEGIDOS). Paso 4, 01/12/2026.
     3. Regenera catalogo_series.csv, verifica que catálogo y series coincidan en los dos sentidos,
        agrega una fila a datos/registros/corridas.csv y muestra un resumen.
 
@@ -96,6 +99,11 @@ def _escribir(armador: catalogo.Armador, resultado: dict, tabla_controles: pd.Da
             contenido.to_csv(carpeta / nombre, date_format="%Y-%m-%d")
         else:
             (carpeta / nombre).write_text(str(contenido), encoding="utf-8")
+    for nombre, (tabla, opciones) in resultado.get("registros_derivados", {}).items():
+        # Solo los que el armador declara (que nunca son protegidos: lo valida catalogo.validar_declaracion).
+        if nombre not in armador.registros_derivados or nombre in catalogo.REGISTROS_PROTEGIDOS:
+            raise ValueError(f"{armador.ruta} devolvió el registro {nombre}, que no declara en REGISTROS_DERIVADOS")
+        tabla.to_csv(Path(raiz) / "datos" / "registros" / nombre, **{"date_format": "%Y-%m-%d", "lineterminator": "\n", **opciones})
 
 
 def _control_de_forma(armador: catalogo.Armador, resultado: dict) -> dict:
@@ -105,6 +113,8 @@ def _control_de_forma(armador: catalogo.Armador, resultado: dict) -> dict:
     for archivo, tabla in resultado.get("series", {}).items():
         auxiliares = set(armador.auxiliares.get(archivo, []))
         devueltas |= {(archivo, c) for c in tabla.columns if c not in auxiliares}
+    declaradas |= {("datos/registros", n) for n in armador.registros_derivados}
+    devueltas |= {("datos/registros", n) for n in resultado.get("registros_derivados", {})}
     faltan, sobran = sorted(declaradas - devueltas), sorted(devueltas - declaradas)
     return {"control": "Las series que devuelve el armador son las que declara (SERIES y AUXILIARES)",
             "estado": "OK" if not faltan and not sobran else "REVISAR",

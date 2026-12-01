@@ -5,6 +5,6 @@ Un lector baja (con comun/descargas.py, versionando) y lee un archivo de la fuen
 tabla con las columnas y las unidades de la fuente. No convierte unidades, no agrupa, no suma y no
 elige variantes: eso lo hacen los armadores de bloques/. Cada lector tiene tests contra valores
 publicados por la fuente. Hoy: indec.py, indec_cuentas.py, indec_comex.py, api_series_tiempo.py,
-secretaria_energia.py, bcra.py, bls.py, eia.py, ministerio_economia.py (PIB en dólares) y fred.py
-(este último, solo para controles).
+secretaria_energia.py, bcra.py, bls.py, eia.py, ministerio_economia.py (PIB en dólares), normas.py
+(textos oficiales de las normas de los registros) y fred.py (este último, solo para controles).
 """

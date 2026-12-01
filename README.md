@@ -20,7 +20,8 @@ datos/
   crudos/          versiones comprimidas de cada descarga (no se suben: el hash queda en registros/)
   series/          series limpias por bloque, listas para analizar y graficar
   validacion/      controles e informes de validación por bloque
-  registros/       versiones de los crudos, corridas, excepciones, auditorías y respaldos
+  registros/       versiones de los crudos, corridas, excepciones, auditorías y respaldos; registros de normas
+                   cargados a mano (hitos_cambiarios.csv) y lo que se arma con ellos (regimen_cambiario.csv, diario)
 notas/             una carpeta por nota: lee la base y arma sus gráficos y cifras
 tests/             tests de lectores, controles y migración (python -m unittest discover -s tests -v)
 requirements.txt   paquetes de Python con sus versiones exactas

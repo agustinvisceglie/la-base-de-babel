@@ -175,6 +175,30 @@ class TestActualizar(unittest.TestCase):
         self.assertEqual(actualizar.ejecutar([], lista=self.armadores("REVISAR"), raiz=self.raiz), 0)
         self.assertTrue((self.raiz / "datos" / "series" / "sector_externo" / "comex.csv").exists())
 
+    def armador_con_registro(self, declarados, devueltos):
+        modulo = types.ModuleType("bloques.sector_externo.marcas")
+        modulo.SERIES = [declaracion("marcas.csv", "prop", tipo="tasa")]
+        modulo.REGISTROS_DERIVADOS = declarados
+        diario = pd.DataFrame({"marca": ["a", "b"]}, index=pd.date_range("2026-01-01", periods=2, name="fecha"))
+        modulo.armar = lambda: {"series": {"marcas.csv": tabla_mensual(prop=[0.0, 0.5, 1.0])},
+                                "controles": pd.DataFrame([{"control": "x", "estado": "OK", "detalle": ""}]),
+                                "registros": [], "registros_derivados": {nombre: (diario, {}) for nombre in devueltos}}
+        return catalogo.desde_modulo(modulo, "sector_externo", "marcas", "bloques/sector_externo/marcas.py")
+
+    def test_registros_derivados(self):
+        """Un registro derivado declarado se escribe en datos/registros/; uno no declarado frena el armador
+        (control de forma); un registro cargado a mano no se puede declarar."""
+        salida = actualizar.ejecutar([], lista=[self.armador_con_registro(["marcas_diarias.csv"], ["marcas_diarias.csv"])], raiz=self.raiz)
+        self.assertEqual(salida, 0)
+        escrito = pd.read_csv(self.raiz / "datos" / "registros" / "marcas_diarias.csv")
+        self.assertEqual(list(escrito["marca"]), ["a", "b"])
+        (self.raiz / "datos" / "registros" / "marcas_diarias.csv").unlink()
+        salida = actualizar.ejecutar([], lista=[self.armador_con_registro([], ["marcas_diarias.csv"])], raiz=self.raiz)
+        self.assertEqual(salida, 1)
+        self.assertFalse((self.raiz / "datos" / "registros" / "marcas_diarias.csv").exists())
+        with self.assertRaises(ValueError):
+            self.armador_con_registro(["hitos_cambiarios.csv"], [])
+
     def test_sin_descargar_no_pisa_el_registro_de_descargas(self):
         """En --sin-descargar (y --crudos-al) no se reescriben los registros de descargas de la
         validación; el resto de la validación, sí."""
