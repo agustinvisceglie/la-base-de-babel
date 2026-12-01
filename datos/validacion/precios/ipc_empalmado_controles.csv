@@ -1,0 +1,12 @@
+control,estado,detalle,alcance
+Cada tramo tiene todos sus meses en su fuente,OK,gba_1999: 07/1989 a 12/2006 (210 meses); san_luis: 01/2007 a 07/2012 (67 meses); caba: 08/2012 a 04/2016 (45 meses); gba_2016: 05/2016 a 12/2016 (8 meses); nacional: 01/2017 a 10/2026 (118 meses),
+"Empalme: meses completos y sin repetir, también en los cambios de tramo",OK,06/1989 a 10/2026,
+Empalme: la variación mensual de cada tramo es igual a la de su fuente,OK,máxima diferencia 0.0 p.p.,
+"Empalme: desde 01/2017, índice = IPC nacional del INDEC (diciembre 2016 = 100)",OK,máxima diferencia 1.27e-11,
+Serie de control 2007-2015: todos los meses,OK,01/2007 a 10/2015; faltan 0,
+IPC-GBA base 1999 contra base abril 2008 en los meses comunes (el INDEC las encadenó),EVIDENCIA,183 meses; máxima diferencia de la variación 0.0091 p.p.,
+"Publicador original: INDEC (12/2005, 12/2006 y 05 a 12/2016) e IDECBA (3 meses; todo el tramo 08/2012-04/2016)",OK,"máxima diferencia 0.0491 p.p.; IDECBA contra el catálogo SSPM en todo el tramo: 0.00e+00. San Luis: su sitio publica informes desde 2016, sin la serie 2007-2012",
+Inflación interanual publicada (INDEC 2005 y 2006; IPOM de julio de 2017: 12/2016 y San Luis 02-03/2011),DIFERENCIAS,empalme 2005-12: 12.327 contra 12.3; empalme 2006-12: 9.838 contra 9.8; empalme 2016-12: 39.356 contra 36.6; san_luis 2011-02: 21.696 contra 21.7; san_luis 2011-03: 21.731 contra 21.7,
+"Serie 7931 del BCRA (variable 27), meses en que usa la misma fuente (01/2007-01/2016 y 05-12/2016)",DIFERENCIAS,"117 meses; fuera de 0,05 p.p.: 1 (['2014-01'])",
+"Serie 7931 del BCRA, 02-04/2016 (el BCRA usa San Luis; el empalme, la Ciudad)",EVIDENCIA,"2016-02: BCRA 2.7, empalme 3.9695, San Luis 2.7124; 2016-03: BCRA 3.0, empalme 3.3181, San Luis 2.9764; 2016-04: BCRA 3.4, empalme 6.5449, San Luis 3.3946. BCRA contra San Luis del catálogo: máxima diferencia 0.024 p.p.",
+Las series que devuelve el armador son las que declara (SERIES y AUXILIARES),OK,,

@@ -1,0 +1,6 @@
+serie,mes,calculado,publicado,diferencia,fuente
+empalme,2005-12,12.327,12.3,0.027,"INDEC, IPC-GBA, diciembre de 2005 (ipc_01_06.pdf)"
+empalme,2006-12,9.838,9.8,0.038,"INDEC, IPC-GBA, diciembre de 2006 (ipc_01_07.pdf)"
+empalme,2016-12,39.356,36.6,2.756,"BCRA, IPOM de julio de 2017, p. 9: IPCBA hasta 04/2016 y luego IPC-GBA (https://www.bcra.gob.ar/archivos/Pdfs/PoliticaMonetaria/IPOM_julio_2017.pdf)"
+san_luis,2011-02,21.696,21.7,-0.004,"BCRA, IPOM de julio de 2017, nota 27: con la serie de San Luis, 21,7% i.a. ""también fue alcanzado en febrero y marzo de 2011"""
+san_luis,2011-03,21.731,21.7,0.031,"BCRA, IPOM de julio de 2017, nota 27 (ídem)"

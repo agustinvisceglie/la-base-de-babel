@@ -51,6 +51,33 @@ def descargar_pib_usd() -> dict[str, dict]:
             for frecuencia, (nombre, url) in PIB_USD.items()}
 
 
+URL_CATALOGO_SSPM = "https://infra.datos.gob.ar/catalog/sspm/dataset/"
+
+
+def url_distribucion(distribucion: str, archivo: str) -> str:
+    """URL de descarga de una distribución del catálogo SSPM, por ejemplo ("197.1", "indice-...csv")."""
+    return f"{URL_CATALOGO_SSPM}{distribucion.split('.')[0]}/distribution/{distribucion}/download/{archivo}"
+
+
+def descargar_distribucion(distribucion: str, archivo: str) -> dict:
+    """Baja (si cambió: el servidor informa Last-Modified y ETag) un CSV del catálogo SSPM y lo versiona
+    como datos/crudos/ministerio_economia/sspm_<distribución>.csv. Devuelve el registro."""
+    return descargar_condicional(url_distribucion(distribucion, archivo), "ministerio_economia", f"sspm_{distribucion}.csv")
+
+
+def leer_columna(version, columna: str) -> pd.Series:
+    """Una columna de un CSV del catálogo SSPM, con la fecha (indice_tiempo) como índice y sin los vacíos.
+    Frena si la columna no está o si hay fechas repetidas."""
+    tabla = pd.read_csv(leer_bytes(version), parse_dates=["indice_tiempo"])
+    if columna not in tabla.columns:
+        raise ValueError(f"El CSV del catálogo SSPM no trae la columna {columna}")
+    serie = tabla.set_index("indice_tiempo")[columna].astype(float).dropna().sort_index()
+    if serie.index.duplicated().any():
+        raise ValueError(f"El CSV del catálogo SSPM tiene fechas repetidas en {columna}")
+    serie.index.name = "fecha"
+    return serie
+
+
 def leer_pib_usd(version) -> pd.DataFrame:
     """Lee una versión guardada (ruta del .gz) y devuelve las columnas de COLUMNAS, con la fecha
     (primer día del período) como índice. Frena si falta alguna columna o hay fechas repetidas."""

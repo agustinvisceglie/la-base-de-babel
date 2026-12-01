@@ -35,7 +35,7 @@ import openpyxl
 import pandas as pd
 import xlrd
 
-from comun.descargas import RAIZ, descargar_condicional, leer_bytes
+from comun.descargas import RAIZ, descargar_condicional, leer_bytes, metadatos_get
 
 URL_ARCHIVOS = "https://www.bcra.gob.ar/archivos/Pdfs/PublicacionesEstadisticas/"
 URL_ANEXO_CAMBIARIO = URL_ARCHIVOS + "informes/anexo-estadistico-mercado-cambios-balance-cambiario.xlsx"
@@ -47,6 +47,25 @@ def descargar(url: str) -> tuple[Path, dict]:
     """Baja (si cambió) un archivo del BCRA y devuelve (ruta de la versión guardada, registro)."""
     registro = descargar_condicional(url, "bcra", Path(url).name)
     return RAIZ / registro["version"], registro
+
+
+# API de estadísticas del BCRA, v4.0 (documentación:
+# https://www.bcra.gob.ar/archivos/Catalogo/Content/files/pdf/principales-variables-v4.pdf). Sin clave; tráfico
+# limitado por IP. No informa el tamaño de la respuesta: se consulta con el tope de 5 MB de la regla 8 (c) y
+# pidiendo solo el rango de fechas necesario (aprobado por Agustín el 01/12/2026).
+URL_API = "https://api.bcra.gob.ar/estadisticas/v4.0/"
+
+
+def descargar_api(ruta: str, nombre: str) -> dict:
+    """Una consulta a la API (por ejemplo "monetarias" o "monetarias/27?desde=...&hasta=..."), versionada como
+    datos/crudos/bcra/<nombre>. Devuelve el registro."""
+    return descargar_condicional(URL_API + ruta, "bcra", nombre, obtener_metadatos=metadatos_get, es_api=True)
+
+
+def leer_api(registro: dict) -> dict:
+    """El JSON de una respuesta de la API guardada."""
+    import json
+    return json.loads(leer_bytes(registro["version"]).read().decode("utf-8"))
 
 
 def _libro_xlsx(ruta: Path) -> openpyxl.Workbook:
