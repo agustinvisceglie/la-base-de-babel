@@ -74,6 +74,9 @@ LIMITE_SIN_OK_BYTES = 1_000_000_000  # regla 8 del instructivo: más de 1 GB en 
 # Regla 8 (precisada el 25/11/2026): una fuente sin fecha de publicación ni ETag se baja solo si es
 # chica (menos de 50 MB según lo que informa la fuente o, si no lo informa, según la última versión).
 LIMITE_SIN_FECHA_BYTES = 50_000_000
+# Regla 8, precisión (c) (aprobada el 01/12/2026): una API que no informa el tamaño se puede consultar con un tope
+# de 5 MB por respuesta, cortando si lo supera y pidiendo solo el rango de fechas necesario.
+TOPE_API_BYTES = 5_000_000
 ORIGEN_SIN_FECHA = "sin fecha ni ETag de la fuente: se usa la fecha de descarga"
 ORIGEN_SIN_FECHA_SIN_CAMBIOS = "sin fecha ni ETag de la fuente: verificada por hash en la fecha de descarga, sin cambios"
 ORIGEN_SIN_FECHA_MISMO_CONTENIDO = ("sin fecha ni ETag de la fuente: verificada en la fecha de descarga; el archivo difiere "
@@ -145,12 +148,14 @@ def sha256_de(ruta: Path) -> str:
 
 
 def descargar(url: str, destino: Path, reusar_si_existe: bool = False,
-              intentos: int = 3, timeout: int = 120) -> dict:
+              intentos: int = 3, timeout: int = 120, tope_bytes: int | None = None) -> dict:
     """Baja `url` a `destino` y devuelve un registro de la descarga.
 
     - Escribe por partes (streaming), así funciona también con archivos grandes.
     - Si `reusar_si_existe` es True y el archivo ya está, no lo vuelve a bajar
       (lo usa la descarga condicional para calcular el hash del archivo local).
+    - Si `tope_bytes` está fijado (regla 8, precisión c: API que no informa el tamaño), corta apenas la
+      respuesta lo supera, borra lo bajado y frena (DescargaFrenada).
     """
     destino = Path(destino)
     destino.parent.mkdir(parents=True, exist_ok=True)
@@ -166,9 +171,17 @@ def descargar(url: str, destino: Path, reusar_si_existe: bool = False,
             with requests.get(url, headers=ENCABEZADOS, timeout=timeout, stream=True) as respuesta:
                 respuesta.raise_for_status()
                 temporal = destino.with_suffix(destino.suffix + ".parcial")
+                bajados = 0
                 with open(temporal, "wb") as archivo:
-                    for bloque in respuesta.iter_content(chunk_size=1024 * 1024):
+                    for bloque in respuesta.iter_content(chunk_size=256 * 1024):
+                        bajados += len(bloque)
+                        if tope_bytes is not None and bajados > tope_bytes:
+                            break
                         archivo.write(bloque)
+                if tope_bytes is not None and bajados > tope_bytes:
+                    temporal.unlink(missing_ok=True)
+                    raise DescargaFrenada(f"{url}: la respuesta superó el tope de {tope_bytes:,} bytes y se cortó "
+                                          "(regla 8, precisión c). No se guardó nada.")
                 temporal.replace(destino)  # recién al terminar reemplaza al archivo anterior
             return _registro(url, destino, datetime.now(ZONA_HORARIA), reusado=False)
         except requests.RequestException as error:
@@ -371,7 +384,8 @@ def _misma_publicacion(fila: pd.Series, metadatos: dict) -> bool:
 
 
 def descargar_condicional(url: str, organismo: str, nombre: str, recurso: str | None = None,
-                          obtener_metadatos=None, timeout: int = 600, mismo_contenido=None) -> dict:
+                          obtener_metadatos=None, timeout: int = 600, mismo_contenido=None,
+                          es_api: bool = False) -> dict:
     """Baja `url` solo si cambió, y la guarda como versión comprimida (sin copia "vigente").
 
     `obtener_metadatos(url)` devuelve {"fecha_publicacion", "etag", "bytes"} (y opcionalmente
@@ -398,7 +412,7 @@ def descargar_condicional(url: str, organismo: str, nombre: str, recurso: str | 
         raise DescargaFrenada(f"La fuente no respondió los encabezados de {url}: {nombre} queda sin verificar.")
     ultima = _ultima_fila(relativo)
     if not metadatos["fecha_publicacion"] and not metadatos["etag"]:
-        return _descargar_sin_fecha(url, logico, relativo, organismo, recurso, metadatos, ultima, mismo_contenido)
+        return _descargar_sin_fecha(url, logico, relativo, organismo, recurso, metadatos, ultima, mismo_contenido, es_api)
     if ultima is not None and _misma_publicacion(ultima, metadatos) and (RAIZ / ultima["version"]).exists():
         return {**ultima.drop(labels="_orden").to_dict(), "descargado": False}
     temporal = logico.with_name(logico.name + ".descarga")
@@ -423,22 +437,25 @@ def tamanio_conocido(metadatos: dict, ultima: pd.Series | None) -> int | None:
 
 
 def _descargar_sin_fecha(url: str, logico: Path, relativo: str, organismo: str, recurso: str | None,
-                         metadatos: dict, ultima: pd.Series | None, mismo_contenido=None) -> dict:
+                         metadatos: dict, ultima: pd.Series | None, mismo_contenido=None, es_api: bool = False) -> dict:
     """Regla 8 (a) y (b): la fuente no informa fecha de publicación ni ETag.
     - Si se sabe que pesa menos de 50 MB: se baja y se compara el hash con las versiones guardadas.
       Si es una versión que ya estaba, solo se anota la verificación en el registro de descargas de
       la corrida (lo que devuelve esta función, con verificado_sin_cambios = True), no en
       versiones_crudos.csv: ese registro cambia solo cuando la fuente publica algo nuevo (criterio
       aprobado por Agustín el 25/11/2026). Si cambió, se guarda la versión nueva con la fecha de descarga.
-    - Si es grande o no se puede saber cuánto pesa: frena sin bajar."""
+    - Si es grande o no se puede saber cuánto pesa: frena sin bajar.
+    - Regla 8 (c): si es una API (`es_api`) y no se sabe cuánto pesa, se baja con un tope de TOPE_API_BYTES
+      y se corta si lo supera. El lector tiene que pedir solo el rango de fechas necesario."""
     tamanio = tamanio_conocido(metadatos, ultima)
-    if tamanio is None or tamanio >= LIMITE_SIN_FECHA_BYTES:
+    tope = TOPE_API_BYTES if es_api and tamanio is None else None
+    if (tamanio is None and tope is None) or (tamanio is not None and tamanio >= LIMITE_SIN_FECHA_BYTES):
         cuanto = "no se puede saber cuánto pesa" if tamanio is None else f"pesa {tamanio / 1e6:.1f} MB (50 MB o más)"
         raise DescargaFrenada(f"{url} no informa fecha de publicación ni ETag y {cuanto}: no se baja a ciegas "
                               f"(regla 8 del instructivo).")
     temporal = logico.with_name(logico.name + ".descarga")
     try:
-        registro = descargar(url, temporal)
+        registro = descargar(url, temporal, tope_bytes=tope)
         registro["archivo"] = relativo
         if (mismo_contenido is not None and ultima is not None and registro["sha256"] != ultima["sha256"]
                 and (RAIZ / ultima["version"]).exists()

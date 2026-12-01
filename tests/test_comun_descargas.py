@@ -362,6 +362,38 @@ class TestLimiteDeUnGB(BaseTemporal):
         self.assertEqual(len(d.autorizar_descarga(revision)), 1)
 
 
+class TestTopeDeApi(BaseTemporal):
+    """Regla 8, precisión (c): una API que no informa el tamaño se baja con tope de 5 MB y se corta si lo supera."""
+
+    def respuesta(self, bloques):
+        falsa = mock.MagicMock()
+        falsa.__enter__.return_value = falsa
+        falsa.iter_content.return_value = bloques
+        return falsa
+
+    def test_descarga_que_supera_el_tope_se_corta_y_no_deja_nada(self):
+        destino = self.raiz / "x.json"
+        with mock.patch.object(d, "esperar_turno"), \
+                mock.patch.object(d.requests, "get", return_value=self.respuesta([b"a" * 600, b"a" * 600])):
+            with self.assertRaises(d.DescargaFrenada):
+                d.descargar("https://api.ejemplo.gob.ar/x", destino, tope_bytes=1000)
+        self.assertFalse(destino.exists())
+        self.assertEqual(list(self.raiz.glob("*.parcial")), [])
+
+    def test_api_sin_tamanio_se_baja_con_tope(self):
+        sin_nada = {"fecha_publicacion": None, "etag": None, "bytes": None}
+        topes = []
+
+        def bajar(url, destino, tope_bytes=None, **_):
+            topes.append(tope_bytes)
+            return self.bajar_simulado(url, destino)
+        with mock.patch.object(d, "metadatos_http", return_value=sin_nada), mock.patch.object(d, "descargar", side_effect=bajar):
+            with self.assertRaises(d.DescargaFrenada):
+                d.descargar_condicional(URL, "bcra", "api.json")      # no es API: frena sin bajar
+            d.descargar_condicional(URL, "bcra", "api.json", es_api=True)
+        self.assertEqual(topes, [d.TOPE_API_BYTES])
+
+
 class TestEsperarTurno(unittest.TestCase):
     """Regla 11: al menos 5 segundos entre consultas al mismo sitio (o su Crawl-delay, si es mayor)."""
 
