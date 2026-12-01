@@ -26,7 +26,8 @@ Qué hace (Paso 5; criterios, sección 6.1; decisiones del 01/12/2026):
         * contra el publicador original (INDEC: informes de 2005, 2006 y 2016; IDECBA: su archivo de 2012 a 2022,
           del que en el repositorio va solo la diferencia; San Luis no publica en su sitio la serie 2007-2012);
         * contra la serie 7931 del BCRA ("Inflación mensual", variable 27 de su API, consultada con la regla 8 c):
-          según su metodología, hasta 10/2015 es el IPC del INDEC (se compara con la serie de control); de 11/2015
+          según su metodología, hasta 10/2015 es el IPC del INDEC (se compara con la serie de control, y también con
+          San Luis y la Ciudad para confirmarlo); de 11/2015
           a 01/2016, el IPC de la Ciudad, y de 02 a 04/2016, el de San Luis (valores del CER); después, el INDEC
           (se compara con el empalme);
         * inflación interanual publicada: INDEC (12/2005 y 12/2006) e IPOM de julio de 2017 (12/2016, y San Luis en
@@ -209,6 +210,13 @@ def armar() -> dict:
     distinta = comparacion_bcra[comparacion_bcra["comparado_con"].str.contains("fuente distinta")]
     fuera = misma_fuente[misma_fuente["diferencia"].abs() > TOLERANCIA_PP]
     san_luis_bcra = (distinta["bcra_27"] - distinta["san_luis"]).abs().max()
+    # Qué usa el BCRA en 2007-10/2015 (decisión 3): se compara con las tres candidatas
+    candidatas = []
+    for nombre, serie, desde in (("IPC oficial del INDEC (serie de control)", control["ipc_oficial_var_mensual_pct"], "2007-01-01"),
+                                 ("San Luis", variaciones["san_luis"], "2007-01-01"), ("IPCBA", variaciones["caba"], "2012-08-01")):
+        dif = (serie_bcra.loc[desde:"2015-10-01"] - serie.loc[desde:"2015-10-01"]).dropna()
+        candidatas.append(f"{nombre} ({pd.Timestamp(desde):%m/%Y}-10/2015, {len(dif)} meses): diferencia media {dif.abs().mean():.3f} p.p., "
+                          f"máxima {dif.abs().max():.3f}, fuera de 0,05: {int((dif.abs() > TOLERANCIA_PP).sum())}")
 
     esperado = pd.date_range(todos.min(), todos.max(), freq="MS")
     controles = pd.DataFrame([
@@ -234,6 +242,8 @@ def armar() -> dict:
         {"control": "Serie 7931 del BCRA (variable 27), meses en que usa la misma fuente (01/2007-01/2016 y 05-12/2016)",
          "estado": "OK" if fuera.empty else "DIFERENCIAS",
          "detalle": f"{len(misma_fuente)} meses; fuera de 0,05 p.p.: {len(fuera)}" + (f" ({list(fuera['mes'])})" if len(fuera) else "")},
+        {"control": "Serie 7931 del BCRA, 2007-10/2015: qué serie usa (contra el IPC oficial, San Luis y la Ciudad)", "estado": "EVIDENCIA",
+         "detalle": "; ".join(candidatas)},
         {"control": "Serie 7931 del BCRA, 02-04/2016 (el BCRA usa San Luis; el empalme, la Ciudad)", "estado": "EVIDENCIA",
          "detalle": "; ".join(f"{f.mes}: BCRA {f.bcra_27}, empalme {f.comparado}, San Luis {f.san_luis}" for f in distinta.itertuples())
                     + f". BCRA contra San Luis del catálogo: máxima diferencia {san_luis_bcra:.3f} p.p."},
