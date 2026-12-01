@@ -2,9 +2,14 @@
 BLS (Bureau of Labor Statistics, EE.UU.): índice de precios al consumidor CPI-U (Paso 3d; criterios, sección 9).
 
 Qué hace:
-    - descargar_cpi(): baja la serie CUUR0000SA0 (CPI-U, nivel general, promedio de ciudades, sin
-      desestacionalizar) de la API pública del BLS, sin clave (hasta 10 años por consulta), en tres
-      ventanas fijas: 2004-2013, 2014-2023 y 2024-2033 (la última se completa con los años que vayan saliendo).
+    - descargar_cpi(): la serie CUUR0000SA0 (CPI-U, nivel general, promedio de ciudades, sin
+      desestacionalizar) de la API v2 del BLS (hasta 10 años por consulta), en tres ventanas fijas:
+      2004-2013, 2014-2023 y 2024-2033 (la última se completa con los años que vayan saliendo).
+      Decisión del 01/12/2026 (revisión de fuentes, regla 11 precisada): la API se usa con la clave de la
+      v2 que registra Agustín, en la variable de entorno BLS_API_KEY o en una línea BLS_API_KEY=... del
+      archivo .env de la raíz del repositorio (Git no lo sube; nunca va al repositorio ni a un informe).
+      Mientras no haya clave, no se consulta el BLS: se usan las versiones guardadas. Con clave, el uso
+      queda frenado hasta que Code lo habilite y lo pruebe (paso pendiente).
       La API no informa fecha ni ETag (regla 8 a: son archivos chicos y el tamaño viene en el
       Content-Length): se bajan y se comparan con la última versión. Como cada respuesta trae su
       tiempo de respuesta ("responseTime"), el hash cambia siempre: por eso se comparan los datos
@@ -24,14 +29,36 @@ Genera: las versiones en datos/crudos/bls/versiones/ (con su registro en datos/r
 from __future__ import annotations
 
 import json
+import os
 
 import pandas as pd
 
-from comun.descargas import DescargaFrenada, descargar_condicional, leer_bytes, metadatos_get
+from comun.descargas import (CRUDOS, RAIZ, DescargaFrenada, descargar_condicional, leer_bytes, metadatos_get,  # noqa: F401
+                             version_registrada)
 
 SERIE_CPI_U = "CUUR0000SA0"
 URL_API = "https://api.bls.gov/publicAPI/v2/timeseries/data/{serie}?startyear={desde}&endyear={hasta}"
 VENTANAS = [(2004, 2013), (2014, 2023), (2024, 2033)]
+VARIABLE_CLAVE = "BLS_API_KEY"
+
+
+def clave_api() -> str | None:
+    """La clave de la API v2: de la variable de entorno BLS_API_KEY o del archivo .env de la raíz (que Git
+    no sube). None si no hay. Nunca se imprime ni se guarda en un registro."""
+    clave = os.environ.get(VARIABLE_CLAVE, "").strip()
+    if clave:
+        return clave
+    archivo = RAIZ / ".env"
+    if archivo.exists():
+        for linea in archivo.read_text(encoding="utf-8").splitlines():
+            nombre, _, valor = linea.partition("=")
+            if nombre.strip() == VARIABLE_CLAVE and valor.strip():
+                return valor.strip().strip('"').strip("'")
+    return None
+
+
+def nombres_de_archivo(serie: str = SERIE_CPI_U) -> list[str]:
+    return [f"{serie}_{desde}_{hasta}.json" for desde, hasta in VENTANAS]
 
 
 def _datos(contenido: bytes) -> list:
@@ -49,13 +76,13 @@ def _mismos_datos(viejo: bytes, nuevo: bytes) -> bool:
 
 
 def descargar_cpi(serie: str = SERIE_CPI_U) -> list[dict]:
-    """Baja (o verifica) las tres ventanas y devuelve sus registros de descarga."""
-    registros = []
-    for desde, hasta in VENTANAS:
-        url = URL_API.format(serie=serie, desde=desde, hasta=hasta)
-        registros.append(descargar_condicional(url, "bls", f"{serie}_{desde}_{hasta}.json",
-                                               obtener_metadatos=metadatos_get, mismo_contenido=_mismos_datos))
-    return registros
+    """Las tres ventanas: sin clave, las versiones guardadas (sin consultar el BLS); con clave, frena hasta
+    que el uso con clave esté habilitado (decisión del 01/12/2026). Devuelve los registros."""
+    if clave_api() is None:
+        return [version_registrada(CRUDOS / "bls" / nombre) for nombre in nombres_de_archivo(serie)]
+    # Cuando se habilite: v2 con la clave, un User-Agent honesto y la URL sin la clave en los registros.
+    raise DescargaFrenada("Hay clave de la API v2 del BLS, pero el uso con clave todavía no está habilitado: "
+                          "lo habilita Code, con el sitio fuera de SITIOS_FRENADOS (decisión del 01/12/2026)")
 
 
 def leer_cpi(registros: list[dict]) -> pd.DataFrame:

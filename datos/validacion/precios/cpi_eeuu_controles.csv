@@ -1,5 +1,5 @@
 control,estado,detalle,alcance
 Meses sin faltantes ni repetidos (después de completar),OK,01/2004 a 10/2026,
-"BLS contra FRED (CPIAUCNS), meses con dato en los dos",OK,273 meses; máxima diferencia 0.0000,
+Origen de los datos,EVIDENCIA,"versiones guardadas, sin consultar el BLS (no hay clave de la API v2; decisión del 01/12/2026): datos/crudos/bls/versiones/CUUR0000SA0_2004_2013__2026-12-01__ab892842e84c.json.gz (bajada el 2026-12-01); datos/crudos/bls/versiones/CUUR0000SA0_2014_2023__2026-12-01__6890e8443968.json.gz (bajada el 2026-12-01); datos/crudos/bls/versiones/CUUR0000SA0_2024_2033__2026-12-01__434cdc86648f.json.gz (bajada el 2026-12-01)",
 "Meses sin dato del BLS completados (media geométrica de los meses vecinos, sección 9)",REVISAR,10/2025 = raíz(324.8 x 324.122) = 324.460823; nota del BLS: Data unavailable due to the 2025 lapse in appropriations,2025-10
 Las series que devuelve el armador son las que declara (SERIES y AUXILIARES),OK,,

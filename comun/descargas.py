@@ -88,9 +88,10 @@ CRAWL_DELAY: dict[str, float] = {"datos.gob.ar": 10.0, "www.argentina.gob.ar": 1
 # Ninguna consulta automática llega a ellos hasta que Agustín decida; las versiones ya guardadas se pueden
 # seguir usando con --sin-descargar o --crudos-al.
 SITIOS_FRENADOS: dict[str, str] = {
-    "api.bls.gov": "su robots.txt prohíbe todo (User-agent: * / Disallow: /), revisado el 01/12/2026; decisión pendiente (informe paso-4-fuentes)",
+    "api.bls.gov": "frenado hasta que esté la clave de la API v2 (decisión del 01/12/2026: la API se usa con clave, bajo sus términos de "
+                   "servicio; el robots.txt rige para el rastreo de páginas)",
     "fred.stlouisfed.org": "sus términos dicen \"Don't do any data mining, scraping or extraction of FRED data\" (https://fred.stlouisfed.org/legal/), "
-                           "revisado el 01/12/2026; decisión pendiente (informe paso-4-fuentes)",
+                           "revisado el 01/12/2026; FRED quedó fuera de las fuentes (decisión del 01/12/2026)",
 }
 _ULTIMA_CONSULTA: dict[str, float] = {}
 
@@ -323,7 +324,7 @@ def metadatos_http(url: str) -> dict | None:
 
 
 def metadatos_get(url: str) -> dict | None:
-    """Lo mismo que metadatos_http, para servidores que no responden HEAD (por ejemplo, FRED y la API
+    """Lo mismo que metadatos_http, para servidores que no responden HEAD (por ejemplo, la API
     del BLS): pide la URL con GET, lee solo los encabezados y corta la conexión sin bajar el cuerpo."""
     try:
         esperar_turno(url)

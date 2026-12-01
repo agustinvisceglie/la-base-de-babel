@@ -61,6 +61,7 @@ Repositorio de datos y código de "Sobre Modelos y Tumbas", publicación de Agus
 9. **Credenciales:** contraseñas, códigos, CAPTCHAs, autenticaciones y aceptación de términos los resuelve Agustín. Si aparecen, frenar.
 10. **Contradicciones:** si una instrucción contradice el instructivo o los criterios, frenar y señalarlo; no elegir cuál vale.
 11. **Sitios de terceros** *(agregada el 01/12/2026, después del desvío del Paso 4)*: antes de descargar de un sitio, leer sus términos de uso y su `robots.txt`. No se consultan rutas prohibidas por el `robots.txt`, se respeta su `Crawl-delay` (o al menos 5 segundos entre consultas si no lo indica), y no se descarga de forma sistemática o automatizada lo que los términos prohíben sin permiso: en ese caso, frenás. Esta regla y todas las demás se le pasan **textualmente** a cualquier agente o subproceso que lance Code; lo que haga un agente es responsabilidad de Code y va en el informe. Lo descargado fuera del repositorio (carpetas temporales) se lista en el informe con tamaño y ubicación.
+   - *Precisión (aprobada por Agustín el 01/12/2026):* el robots.txt rige para el rastreo de páginas; las API documentadas para uso por programas se rigen por sus propios términos de servicio, y se usan con clave cuando la ofrecen.
 
 ## Forma de trabajar
 - Antes de hacer `git push`, mostrarle a Agustín qué cambió y esperar su ok.

@@ -11,10 +11,12 @@ Qué hace (Paso 3d; criterios, sección 9; instructivo, Paso 5, punto 4):
       BLS completados" queda en REVISAR y frena el armado salvo que haya una excepción aprobada en
       datos/registros/excepciones.csv (mismo bloque, control y alcance 2025-10). La fila 1 la aprobó
       Agustín el 01/12/2026, al auditar el Paso 3d-2.
-    - Validación: contra la serie CPIAUCNS que republica FRED (Banco de la Reserva Federal de St. Louis),
-      mes por mes.
+    - Sin clave de la API v2 del BLS, el CPI-U se arma con las versiones guardadas (decisión del 01/12/2026,
+      revisión de fuentes); el control "Origen de los datos" lo dice.
+    - FRED quedó fuera de las fuentes el 01/12/2026 (sus términos prohíben la extracción de datos): se
+      sacaron el lector, el control contra FRED y su validación.
 
-Fuentes: BLS, API pública (lectores/bls.py); FRED, solo como control (lectores/fred.py).
+Fuentes: BLS, API v2 (lectores/bls.py).
 Genera (lo escribe actualizar.py): datos/series/precios/cpi_eeuu_mensual.csv y datos/validacion/precios/cpi_eeuu_*.csv.
 """
 
@@ -24,7 +26,7 @@ import math
 
 import pandas as pd
 
-from lectores import bls, fred
+from lectores import bls
 
 MES_FALTANTE = pd.Timestamp("2025-10-01")
 CONTROL_COMPLETADO = "Meses sin dato del BLS completados (media geométrica de los meses vecinos, sección 9)"
@@ -36,7 +38,7 @@ SERIES = [{"archivo": "cpi_eeuu_mensual.csv", "columna": "cpi_u_indice", "frecue
            "criterio": "§9 Deflactor de las series en dólares: CPI-U sin desestacionalizar; octubre de 2025 por media geométrica de septiembre y noviembre",
            "estimados": "sí: 10/2025 (media geométrica de 09/2025 y 11/2025; excepción en datos/registros/excepciones.csv)",
            "tiene_revisiones": "no (la serie sin desestacionalizar no se revisa)", "discontinuada": "no", "con_reservas": "no",
-           "informe_validacion": "datos/validacion/precios/cpi_eeuu_vs_fred.csv"}]
+           "informe_validacion": "datos/validacion/precios/cpi_eeuu_controles.csv"}]
 AUXILIARES = {"cpi_eeuu_mensual.csv": ["fuente"]}
 FORMATO = {"cpi_eeuu_mensual.csv": "%.6f"}
 
@@ -61,19 +63,15 @@ def armar() -> dict:
     tabla = pd.DataFrame({"cpi_u_indice": completa, "fuente": fuente})
     tabla.index.name = "fecha"
 
-    registro_fred = fred.descargar_serie("CPIAUCNS")
-    control_fred = fred.leer_serie(registro_fred).reindex(tabla.index)
-    comparacion = pd.DataFrame({"bls": leida["valor"], "fred": control_fred})
-    comparacion["diferencia"] = comparacion["bls"] - comparacion["fred"]
-    comparables = comparacion.dropna()
-
     sin_dato = leida[leida["valor"].isna()]
     esperado = pd.date_range(tabla.index.min(), tabla.index.max(), freq="MS")
     controles = [
         {"control": "Meses sin faltantes ni repetidos (después de completar)", "estado": "OK" if esperado.equals(tabla.index) and tabla["cpi_u_indice"].notna().all() else "REVISAR",
          "detalle": f"{tabla.index.min():%m/%Y} a {tabla.index.max():%m/%Y}"},
-        {"control": "BLS contra FRED (CPIAUCNS), meses con dato en los dos", "estado": "OK" if comparables["diferencia"].abs().max() < 0.0005 else "REVISAR",
-         "detalle": f"{len(comparables)} meses; máxima diferencia {comparables['diferencia'].abs().max():.4f}"},
+        {"control": "Origen de los datos", "estado": "EVIDENCIA",
+         "detalle": ("versiones guardadas, sin consultar el BLS (no hay clave de la API v2; decisión del 01/12/2026): "
+                     if not any(r.get("descargado") for r in registros) else "descargados de la API v2 del BLS: ")
+                    + "; ".join(f"{r['version']} (bajada el {str(r['fecha_descarga'])[:10]})" for r in registros)},
     ]
     for fila in completados:
         controles.append({"control": CONTROL_COMPLETADO, "estado": "REVISAR", "alcance": f"{fila['mes']:%Y-%m}",
@@ -85,7 +83,6 @@ def armar() -> dict:
     return {
         "series": {"cpi_eeuu_mensual.csv": tabla},
         "controles": pd.DataFrame(controles),
-        "validacion": {"cpi_eeuu_vs_fred.csv": (comparacion, {"float_format": "%.4f"}),
-                       "cpi_eeuu_meses_completados.csv": (pd.DataFrame(completados), {"index": False, "float_format": "%.6f"})},
-        "registros": registros + [registro_fred],
+        "validacion": {"cpi_eeuu_meses_completados.csv": (pd.DataFrame(completados), {"index": False, "float_format": "%.6f"})},
+        "registros": registros,
     }
