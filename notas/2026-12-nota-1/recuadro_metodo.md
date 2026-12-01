@@ -33,7 +33,9 @@ Las tres miden cosas distintas y **nunca se suman ni se empalman** (criterios, s
 - **Revisiones:** el INDEC revisa mucho los índices mensuales. La variación de un mes llegó a cambiar 38,8 puntos porcentuales entre publicaciones (mismo archivo de controles).
 - **Contraste con el IARAF** (`validacion/precio_cantidad_variantes_2025.csv`):
   - **Diciembre de 2025:** cierra con la primera publicación: −122,6 y +135,7, contra −119 y +132 del IARAF.
-  - **El año 2025:** no cierra. El IARAF publicó −628 y +2.713; nuestras variantes dan entre −785 y −884 de efecto precio y entre +2.754 y +2.983 de efecto cantidad.
+  - **El año 2025:** no cierra. El IARAF publicó −628 y +2.713; nuestras variantes dan:
+    - **efecto precio:** entre −730 y −884. El −730 sale de la ruta del índice de cantidades (`validacion/precio_cantidad_ruta_indice_cantidades.csv`); las otras cuatro variantes dan entre −785 y −884;
+    - **efecto cantidad:** entre +2.754 y +2.983.
   - **Por qué no se puede reconstruir:** el informe del IARAF no está publicado.
   - **Lo que coincide:** todas las variantes leen lo mismo: en 2025 el saldo mejoró por volumen, con los precios en contra.
 
@@ -48,6 +50,16 @@ Las tres miden cosas distintas y **nunca se suman ni se empalman** (criterios, s
   - **Control:** el PIB del INDEC convertido trimestre por trimestre con el A 3500. La diferencia es de hasta 0,03 puntos del PIB en la cuenta corriente trimestral.
   - **Salvedad:** en los años de cepo, el PIB en dólares al tipo de cambio oficial queda sobrevaluado y el cociente, subestimado.
 - **Qué muestra el control:** el lugar de cada año en cada medida está en `validacion/control_record.csv`.
+- **Puestos empatados en % del PIB:** dos puestos están empatados al tercer decimal y dependen del tipo de cambio con que se pasa el PIB a dólares (`validacion/control_record.csv`, columnas con y sin `_control_a3500`).
+  - **2025:** 1,146% contra 1,145% de 2009, con el PIB del Ministerio: queda quinto. Con el control del A 3500, 1,142% contra 1,146%: queda sexto.
+  - **4 trimestres a 2T 2026:** 1,427% contra 1,426% de 2007. Queda cuarto con las dos conversiones, pero por 0,001 a 0,002 puntos del PIB.
+  - **Consecuencia:** en % del PIB, el puesto exacto de esos dos períodos no se afirma.
+
+## 4 bis. Brent
+- **Promedio anual:** el oficial de la EIA (RBRTEa).
+- **Promedios de enero a octubre:** se calculan con los precios diarios de la EIA (RBRTEd). Es el mismo método que el del anual: entre 2016 y 2025, el anual de la EIA coincide con el promedio de sus diarios (diferencia máxima 0,005 USD, `datos/validacion/energia/brent_anual_vs_diario_y_meses.csv`).
+- **Control:** el promedio simple de los meses.
+- **Salvedad para series largas:** antes de 2015, el anual de la EIA no siempre coincide con el promedio de su archivo diario, que tiene huecos en 1993–2007.
 
 ## 5. Producción
 - **Fuente:** la serie oficial agregada de la Secretaría de Energía (Capítulo IV), con el dato vigente.

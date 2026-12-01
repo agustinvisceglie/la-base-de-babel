@@ -96,7 +96,11 @@ SERIES_USADAS = {
     "cambiario_mensual": ("sector_externo", "balance_cambiario_mensual.csv", True),
     "cambiario_anual": ("sector_externo", "balance_cambiario_anual.csv", False),
     "brent": ("energia", "precios_internacionales_mensual.csv", True),
+    "brent_diario": ("energia", "precios_internacionales_diario.csv", True),
+    "brent_anual": ("energia", "precios_internacionales_anual.csv", False),
 }
+MESES_EN_LETRAS = ["un mes", "dos meses", "tres meses", "cuatro meses", "cinco meses", "seis meses", "siete meses",
+                   "ocho meses", "nueve meses", "diez meses", "once meses"]
 # Tablas de datos/validacion/ que se copian o citan (referencias de terceros y primeras publicaciones)
 VALIDACION_USADA = {
     "iaraf": "datos/validacion/energia/precio_cantidad_vs_iaraf_2025.csv",
@@ -129,6 +133,10 @@ def leer_base() -> dict:
         if base[clave].index.max() < MES_DE_CORTE:
             raise ValueError(f"La base de {nombre} llega a {base[clave].index.max():%m/%Y}: no tiene el mes de corte ({MES_DE_CORTE:%m/%Y})")
         base[clave] = base[clave].loc[:MES_DE_CORTE]
+    fin_del_corte = MES_DE_CORTE + pd.offsets.MonthEnd(0)
+    if base["brent_diario"].index.max() < MES_DE_CORTE:
+        raise ValueError(f"La base del Brent diario no llega al mes de corte ({MES_DE_CORTE:%m/%Y})")
+    base["brent_diario"] = base["brent_diario"].loc[:fin_del_corte]
     for clave in ("bp_trim", "bp_4t", "cocientes_trim"):
         if base[clave].index.max() < TRIMESTRE_DE_CORTE_BP:
             raise ValueError(f"La base de {clave} no llega al trimestre de corte ({trimestre(TRIMESTRE_DE_CORTE_BP)})")
@@ -195,10 +203,16 @@ def armar_g1(base: dict, constantes: pd.Series) -> pd.DataFrame:
     return pd.DataFrame(filas)
 
 
-def armar_control_record(g1: pd.DataFrame) -> pd.DataFrame:
+def armar_control_record(g1: pd.DataFrame, base: dict) -> pd.DataFrame:
     """Puesto de cada año completo en cada medida (1 = mayor superávit). Las filas de 2026 no son años:
-    no tienen puesto; van con el que ocuparían entre los años completos, como referencia."""
-    medidas = {"saldo_cye_cyl_musd": "corrientes", COLUMNA_CONSTANTES: "constantes", "saldo_pct_pib": "pct_pib"}
+    no tienen puesto; van con el que ocuparían entre los años completos, como referencia. Además del % del
+    PIB con el PIB del Ministerio de Economía, el control con el A 3500 (pedido de la auditoría del 3d-3)."""
+    control_a3500 = {str(a): v for a, v in base["cocientes_anual"]["saldo_energetico_pct_pib_control"].items()}
+    control_a3500[f"4 trimestres a {trimestre(TRIMESTRE_DE_CORTE_BP)}"] = \
+        base["cocientes_trim"].loc[TRIMESTRE_DE_CORTE_BP, "saldo_energetico_pct_pib_4_trimestres_control"]
+    g1 = g1.assign(saldo_pct_pib_control_a3500=g1["periodo"].map(control_a3500))
+    medidas = {"saldo_cye_cyl_musd": "corrientes", COLUMNA_CONSTANTES: "constantes", "saldo_pct_pib": "pct_pib",
+               "saldo_pct_pib_control_a3500": "pct_pib_control_a3500"}
     anios = g1[g1["tipo_periodo"] == "año"]
     otros = g1[(g1["tipo_periodo"] != "año") & (g1["periodo"] != acumulado(MES_DE_CORTE.year - 1))]  # 2026: acumulado y 4 trimestres
     tabla = pd.concat([anios, otros])[["periodo", "tipo_periodo", *medidas]].rename(columns={"saldo_cye_cyl_musd": "saldo_musd_corrientes"})
@@ -214,8 +228,9 @@ def armar_control_record(g1: pd.DataFrame) -> pd.DataFrame:
         + ("; sin % del PIB (decisión 2.b)" if tipo.startswith("acumulado") else "")
         for tipo in tabla["tipo_periodo"]]
     columnas = ["periodo", "tipo_periodo", "saldo_musd_corrientes", "puesto_corrientes", COLUMNA_CONSTANTES, "puesto_constantes",
-                "saldo_pct_pib", "puesto_pct_pib", "puesto_referencia_corrientes", "puesto_referencia_constantes",
-                "puesto_referencia_pct_pib", "nota"]
+                "saldo_pct_pib", "puesto_pct_pib", "saldo_pct_pib_control_a3500", "puesto_pct_pib_control_a3500",
+                "puesto_referencia_corrientes", "puesto_referencia_constantes", "puesto_referencia_pct_pib",
+                "puesto_referencia_pct_pib_control_a3500", "nota"]
     tabla = tabla[columnas]
     for columna in [c for c in columnas if c.startswith("puesto")]:
         tabla[columna] = tabla[columna].astype("Int64")
@@ -325,6 +340,14 @@ def armar_cifras(base: dict, g1: pd.DataFrame, record: pd.DataFrame, g2: pd.Data
         cifra("saldo energético", "Saldo energético (CyE - CyL), acumulado", acumulado(anio), g1a.loc[acumulado(anio), "saldo_cye_cyl_musd"],
               "millones de USD corrientes", ICA + ", acumulado del informe del mes de corte", "datos/series/sector_externo/ica_acumulados_informes.csv",
               nota="período parcial: no se compara con años completos")
+    actual, previo = g1a.loc[acumulado(MES_DE_CORTE.year), "saldo_cye_cyl_musd"], g1a.loc[acumulado(MES_DE_CORTE.year - 1), "saldo_cye_cyl_musd"]
+    comparacion = f"{acumulado(MES_DE_CORTE.year)} contra {acumulado(MES_DE_CORTE.year - 1)}"
+    principal = "comparación principal de 2026: ene-oct contra ene-oct y los últimos 4 trimestres (decisión del 01/12/2026)"
+    cifra("saldo energético", "Saldo energético (CyE - CyL), variación interanual del acumulado", comparacion, actual - previo,
+          "millones de USD corrientes", ICA + ", acumulados del informe del mes de corte", "datos/series/sector_externo/ica_acumulados_informes.csv",
+          nota=principal + "; en USD corrientes, como toda comparación contra el año anterior (sección 9)")
+    cifra("saldo energético", "Saldo energético (CyE - CyL), variación interanual del acumulado", comparacion, (actual / previo - 1) * 100,
+          "%", ICA + ", acumulados del informe del mes de corte", "datos/series/sector_externo/ica_acumulados_informes.csv", nota=principal)
     cuatro = f"4 trimestres a {trimestre(TRIMESTRE_DE_CORTE_BP)}"
     cifra("saldo energético", "Saldo energético (CyE - CyL), últimos 4 trimestres", cuatro, g1a.loc[cuatro, "saldo_cye_cyl_musd"],
           "millones de USD corrientes", ICA + ", suma de la serie mensual vigente", "datos/series/energia/balanza_energetica_mensual.csv")
@@ -348,6 +371,19 @@ def armar_cifras(base: dict, g1: pd.DataFrame, record: pd.DataFrame, g2: pd.Data
                 cifra("récord (sección 9)", f"Saldo energético {periodo} en {medida} (no es un año calendario)", periodo, rec.loc[periodo, columna],
                       unidad, fuente, "notas/2026-12-nota-1/validacion/control_record.csv",
                       nota=f"puesto que ocuparía entre los años completos: {rec.loc[periodo, puesto.replace('puesto_', 'puesto_referencia_')]}")
+    # Decisión 1 del 01/12/2026 (auditoría del 3d-3): la frase va solo en USD corrientes y constantes, con el
+    # período explícito, y solo si el dato la sostiene. En % del PIB no se afirma.
+    periodo_actual = acumulado(MES_DE_CORTE.year)
+    for medida, columna, unidad, fuente in (("USD corrientes", "saldo_musd_corrientes", "millones de USD corrientes", ICA),
+                                            (BASE_CONSTANTES, COLUMNA_CONSTANTES, f"millones de {BASE_CONSTANTES}",
+                                             ICA + f"; CPI-U del BLS, base {MESES_LARGOS[MES_DE_CORTE.month - 1]} de {MES_DE_CORTE.year}")):
+        mejor = anios.loc[anios[columna].idxmax()]
+        if rec.loc[periodo_actual, columna] > mejor[columna]:
+            cifra("récord (sección 9)", f"Con {MESES_EN_LETRAS[MES_DE_CORTE.month - 1]}, {MES_DE_CORTE.year} supera a cualquier año completo ({medida})",
+                  periodo_actual, rec.loc[periodo_actual, columna], unidad, fuente, "notas/2026-12-nota-1/validacion/control_record.csv",
+                  nota=f"período explícito: enero a {MESES_LARGOS[MES_DE_CORTE.month - 1]} de {MES_DE_CORTE.year} contra los {len(anios)} años completos "
+                       f"{PRIMER_ANIO}-{ultimo}; el mayor año completo es {mejor['periodo']} ({mejor[columna]:.1f}). En % del PIB no se afirma "
+                       "(decisión del 01/12/2026)")
     # --- Precio y cantidad ---
     g3a = g3.set_index("periodo")
     iaraf = base["validacion"]["iaraf"]
@@ -362,14 +398,26 @@ def armar_cifras(base: dict, g1: pd.DataFrame, record: pd.DataFrame, g2: pd.Data
         cifra("precio y cantidad", nombre, acumulado(MES_DE_CORTE.year), g3a.loc[acumulado(MES_DE_CORTE.year), columna],
               "millones de USD corrientes (contra el mismo período del año anterior)", "Estimación propia (método B, sección 2)",
               "datos/series/energia/precio_cantidad_mensual.csv")
-    brent = base["brent"]["brent_usd_bbl"]
-    for periodo, valores in ((str(ultimo), brent.loc[str(ultimo)]),
-                             (acumulado(MES_DE_CORTE.year - 1), brent.loc[f"{MES_DE_CORTE.year - 1}-01":f"{MES_DE_CORTE.year - 1}-{MES_DE_CORTE.month:02d}"]),
-                             (acumulado(MES_DE_CORTE.year), brent.loc[f"{MES_DE_CORTE.year}-01":f"{MES_DE_CORTE.year}-{MES_DE_CORTE.month:02d}"])):
-        cifra("precio y cantidad", "Brent spot FOB, promedio simple de los meses", periodo, valores.mean(), "USD por barril (corrientes)",
-              "EIA (RBRTE)", "datos/series/energia/precios_internacionales_mensual.csv")
-    cifra("precio y cantidad", "Brent spot FOB", f"{MESES[MES_DE_CORTE.month - 1]} {MES_DE_CORTE.year}", brent.loc[MES_DE_CORTE],
-          "USD por barril (corrientes)", "EIA (RBRTE)", "datos/series/energia/precios_internacionales_mensual.csv")
+    # Brent (decisión 2 del 01/12/2026): el anual oficial de la EIA y, para los acumulados, el promedio de los
+    # diarios (el mismo método); el promedio simple de los meses va como control en la nota de cada cifra.
+    brent, diario = base["brent"]["brent_usd_bbl"], base["brent_diario"]["brent_usd_bbl"]
+    cifra("precio y cantidad", "Brent spot FOB, promedio anual (EIA)", str(ultimo), base["brent_anual"].loc[ultimo, "brent_usd_bbl"],
+          "USD por barril (corrientes)", "EIA (RBRTE, anual)", "datos/series/energia/precios_internacionales_anual.csv",
+          nota=f"control: promedio simple de los 12 meses, {base['brent_anual'].loc[ultimo, 'brent_promedio_meses_usd_bbl']:.3f}")
+    promedios = {}
+    for anio in (MES_DE_CORTE.year - 1, MES_DE_CORTE.year):
+        dias = diario.loc[f"{anio}-01":f"{anio}-{MES_DE_CORTE.month:02d}"]  # enero al último día del mes de corte
+        meses = brent.loc[f"{anio}-01":f"{anio}-{MES_DE_CORTE.month:02d}"]
+        promedios[anio] = dias.mean()
+        cifra("precio y cantidad", "Brent spot FOB, promedio de los diarios", acumulado(anio), dias.mean(), "USD por barril (corrientes)",
+              "EIA (RBRTE, diario)", "datos/series/energia/precios_internacionales_diario.csv",
+              nota=f"{len(dias)} días con dato; mismo método que el anual de la EIA; control: promedio simple de los meses, {meses.mean():.3f}")
+    cifra("precio y cantidad", "Brent spot FOB, variación interanual del promedio de los diarios",
+          f"{acumulado(MES_DE_CORTE.year)} contra {acumulado(MES_DE_CORTE.year - 1)}",
+          (promedios[MES_DE_CORTE.year] / promedios[MES_DE_CORTE.year - 1] - 1) * 100, "%", "EIA (RBRTE, diario)",
+          "datos/series/energia/precios_internacionales_diario.csv")
+    cifra("precio y cantidad", "Brent spot FOB, promedio mensual", f"{MESES[MES_DE_CORTE.month - 1]} {MES_DE_CORTE.year}", brent.loc[MES_DE_CORTE],
+          "USD por barril (corrientes)", "EIA (RBRTE, mensual)", "datos/series/energia/precios_internacionales_mensual.csv")
     # --- Producción ---
     hace_un_anio = MES_DE_CORTE - pd.DateOffset(years=1)
     for columna, nombre, unidad in (("petroleo_total_kbbl_d", "Producción de petróleo, total", "miles de barriles por día"),
@@ -512,6 +560,13 @@ def armar_controles(base: dict, g1: pd.DataFrame, constantes: pd.Series, g3: pd.
                 f"máxima diferencia {dif:.2e} (la base guarda 6 decimales)")
     dif = abs(g4.loc[TRIMESTRE_DE_CORTE_BP, "saldo_energetico_musd"] - cuatro["saldo_cye_cyl_musd"])
     control("g4: saldo energético de los 4 trimestres = fila de g1", dif < 1e-6, f"diferencia {dif:.2e}")
+    brent, diario = base["brent"]["brent_usd_bbl"], base["brent_diario"]["brent_usd_bbl"]
+    dif = abs(diario.loc[f"{MES_DE_CORTE:%Y-%m}"].mean() - brent.loc[MES_DE_CORTE])
+    control("Brent: el mes de corte está completo en la serie diaria (promedio de los diarios = mensual de la EIA)", dif <= 0.006,
+            f"diferencia {dif:.4f} USD (la EIA publica 2 decimales)")
+    ultimo = base["ultimo_anio"]
+    dif = abs(diario.loc[str(ultimo)].mean() - base["brent_anual"].loc[ultimo, "brent_usd_bbl"])
+    control(f"Brent {ultimo}: anual de la EIA = promedio de los diarios (el método de los acumulados)", dif <= 0.006, f"diferencia {dif:.4f} USD")
     c = cifras.set_index(["cifra", "periodo"])["valor_vigente"]
     for clave, esperado, quien in ((("Cuenta corriente", "2025"), -7788.1, "Agustín, 01/12/2026"), (("Cuenta corriente", "1T 2026"), -2411.1, "Agustín, 01/12/2026"),
                                    (("Compras netas de billetes y divisas sin fines específicos, sector privado no financiero", "2025"), 32339.7, "nota-1-estructura.md")):
@@ -630,7 +685,7 @@ def main() -> None:
     base = leer_base()
     constantes = deflactado(base)
     g1 = armar_g1(base, constantes)
-    record = armar_control_record(g1)
+    record = armar_control_record(g1, base)
     g2 = armar_g2(base)
     g3 = armar_g3(base)
     g4 = armar_g4(base)
