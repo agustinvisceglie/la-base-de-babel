@@ -8,7 +8,9 @@ Qué hace (Paso 3d; criterios, sección 22; decisión 5 del 01/12/2026):
           divisas positivos);
         * compras netas de billetes y divisas sin fines específicos del sector privado no financiero
           (el BCRA: "Compra-venta de billetes y transferencia de divisas sin fines específicos del
-          sector privado no financiero", bal040), con signo positivo cuando hay compras netas (= -bal040);
+          sector privado no financiero", bal040), con signo positivo cuando hay compras netas (= -bal040;
+          aprobado el 01/12/2026 al auditar el 3d-2, con el signo explícito en el nombre de la columna:
+          ..._positivo_compras_musd);
         * lo mismo para personas humanas (desde 01/2007, hoja larga "Datos Mercado de Cambios").
       Nota de la serie (decisión 5): "es lo que los analistas llaman formación de activos externos; el
       BCRA aclara que no todo incrementa la posición de activos externos".
@@ -43,7 +45,7 @@ COLUMNAS = {
     "cc_cambiaria_servicios_musd": ("Cuenta corriente cambiaria: servicios", "bal005", 1),
     "cc_cambiaria_ingreso_primario_musd": ("Cuenta corriente cambiaria: ingreso primario", "bal008", 1),
     "cc_cambiaria_ingreso_secundario_musd": ("Cuenta corriente cambiaria: ingreso secundario", "bal019", 1),
-    "compras_netas_billetes_divisas_spnf_musd": ("Compras netas de billetes y divisas sin fines específicos, sector privado no financiero", "bal040", -1),
+    "compras_netas_billetes_divisas_spnf_positivo_compras_musd": ("Compras netas de billetes y divisas sin fines específicos, sector privado no financiero (positivo = compras netas)", "bal040", -1),
 }
 _COMUN = {"unidad": "millones de USD (base caja, mercado de cambios)", "tipo": "saldo", "precios": "corrientes",
           "ajuste_estacional": "original", "uso": "base", "organismo": "BCRA", "rotulo": "oficial",
@@ -60,8 +62,8 @@ for _archivo, _frecuencia in (("balance_cambiario_mensual.csv", "mensual"), ("ba
                        "fuente_id": f"anexo del balance cambiario, hoja Balance Cambiario, columna {_codigo}" + (" con el signo invertido" if _signo < 0 else ""),
                        "criterio": _CRITERIO + (f". Positivo = compras netas; {NOTA_FAE}" if compras else ". Signo del BCRA: ingresos de divisas positivos"),
                        **_COMUN})
-    SERIES.append({"archivo": _archivo, "columna": "compras_netas_billetes_divisas_personas_humanas_musd", "frecuencia": _frecuencia,
-                   "nombre": "Compras netas de billetes y divisas sin fines específicos, personas humanas",
+    SERIES.append({"archivo": _archivo, "columna": "compras_netas_billetes_divisas_personas_humanas_positivo_compras_musd", "frecuencia": _frecuencia,
+                   "nombre": "Compras netas de billetes y divisas sin fines específicos, personas humanas (positivo = compras netas)",
                    "fuente_id": f"anexo del balance cambiario, hoja Datos Mercado de Cambios, sector Personas Humanas, concepto {CONCEPTO_BILLETES} (desde 2007)",
                    "criterio": _CRITERIO + f". Positivo = compras netas; {NOTA_FAE}", **_COMUN})
 FORMATO = {"balance_cambiario_mensual.csv": "%.6f", "balance_cambiario_anual.csv": "%.6f"}
@@ -73,7 +75,7 @@ def armar() -> dict:
     hoja, anual_publicado = leido["mensual"], leido["anual"]
     mensual = pd.DataFrame({col: signo * hoja[codigo] for col, (_, codigo, signo) in COLUMNAS.items()})
     personas = bcra.leer_mercado_cambios_por_sector(ruta, "Personas Humanas", CONCEPTO_BILLETES)
-    mensual["compras_netas_billetes_divisas_personas_humanas_musd"] = -personas["neto"] / 1e6
+    mensual["compras_netas_billetes_divisas_personas_humanas_positivo_compras_musd"] = -personas["neto"] / 1e6
     mensual.index.name = "fecha"
 
     completos = mensual.groupby(mensual.index.year).filter(lambda g: len(g) == 12)
@@ -104,9 +106,9 @@ def armar() -> dict:
                       "detalle": f"{total_ph} meses"})
 
     validacion = pd.DataFrame([
-        {"serie": "compras_netas_billetes_divisas_spnf_musd", "periodo": "2025", "base": anual.loc[2025, "compras_netas_billetes_divisas_spnf_musd"],
+        {"serie": "compras_netas_billetes_divisas_spnf_positivo_compras_musd", "periodo": "2025", "base": anual.loc[2025, "compras_netas_billetes_divisas_spnf_positivo_compras_musd"],
          "referencia": -anual_publicado.loc[2025, "bal040"], "fuente_referencia": "BCRA, mismo anexo, fila Totales anuales, columna bal040 (signo invertido)"},
-        {"serie": "compras_netas_billetes_divisas_spnf_musd", "periodo": "2025", "base": anual.loc[2025, "compras_netas_billetes_divisas_spnf_musd"],
+        {"serie": "compras_netas_billetes_divisas_spnf_positivo_compras_musd", "periodo": "2025", "base": anual.loc[2025, "compras_netas_billetes_divisas_spnf_positivo_compras_musd"],
          "referencia": REFERENCIA_CEPA_2025, "fuente_referencia": "CEPA, formación de activos externos 2025 (citado en criterios, sección 22; tercero)"},
         {"serie": "cuenta_corriente_cambiaria_musd", "periodo": "2025", "base": anual.loc[2025, "cuenta_corriente_cambiaria_musd"],
          "referencia": anual_publicado.loc[2025, "bal001"], "fuente_referencia": "BCRA, mismo anexo, fila Totales anuales, columna bal001"},

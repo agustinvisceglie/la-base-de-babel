@@ -1,4 +1,4 @@
-fecha,cuenta_corriente_cambiaria_musd,cc_cambiaria_bienes_musd,cc_cambiaria_servicios_musd,cc_cambiaria_ingreso_primario_musd,cc_cambiaria_ingreso_secundario_musd,compras_netas_billetes_divisas_spnf_musd,compras_netas_billetes_divisas_personas_humanas_musd
+fecha,cuenta_corriente_cambiaria_musd,cc_cambiaria_bienes_musd,cc_cambiaria_servicios_musd,cc_cambiaria_ingreso_primario_musd,cc_cambiaria_ingreso_secundario_musd,compras_netas_billetes_divisas_spnf_positivo_compras_musd,compras_netas_billetes_divisas_personas_humanas_positivo_compras_musd
 2003-01-01,734.995800,1128.996200,-31.889100,-378.788900,16.677600,254.666100,
 2003-02-01,407.681500,868.411200,-6.511800,-470.243500,16.025600,326.945600,
 2003-03-01,795.559100,958.694000,-12.468800,-165.997600,15.331500,603.428100,

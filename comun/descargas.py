@@ -392,17 +392,22 @@ def _descargar_sin_fecha(url: str, logico: Path, relativo: str, organismo: str, 
         raise DescargaFrenada(f"{url} no informa fecha de publicación ni ETag y {cuanto}: no se baja a ciegas "
                               f"(regla 8 del instructivo).")
     temporal = logico.with_name(logico.name + ".descarga")
-    registro = descargar(url, temporal)
-    registro["archivo"] = relativo
-    if (mismo_contenido is not None and ultima is not None and registro["sha256"] != ultima["sha256"]
-            and (RAIZ / ultima["version"]).exists()
-            and mismo_contenido(leer_bytes(ultima["version"]).read(), temporal.read_bytes())):
-        temporal.unlink()  # los datos son los de la última versión: no se guarda otra
-        return {**ultima.drop(labels="_orden").to_dict(), "descargado": True, "verificado_sin_cambios": True,
-                "origen_fecha": ORIGEN_SIN_FECHA_MISMO_CONTENIDO}
-    resultado = guardar_version(registro, None, origen_fecha=ORIGEN_SIN_FECHA, organismo=organismo,
-                                recurso=recurso, origen=temporal)
-    temporal.unlink()  # el contenido quedó como versión comprimida (nueva o ya guardada)
+    try:
+        registro = descargar(url, temporal)
+        registro["archivo"] = relativo
+        if (mismo_contenido is not None and ultima is not None and registro["sha256"] != ultima["sha256"]
+                and (RAIZ / ultima["version"]).exists()
+                and mismo_contenido(leer_bytes(ultima["version"]).read(), temporal.read_bytes())):
+            # los datos son los de la última versión: no se guarda otra
+            return {**ultima.drop(labels="_orden").to_dict(), "descargado": True, "verificado_sin_cambios": True,
+                    "origen_fecha": ORIGEN_SIN_FECHA_MISMO_CONTENIDO}
+        resultado = guardar_version(registro, None, origen_fecha=ORIGEN_SIN_FECHA, organismo=organismo,
+                                    recurso=recurso, origen=temporal)
+    finally:
+        # El temporal nunca queda: o su contenido quedó como versión comprimida (nueva o ya guardada), o era
+        # igual a la última, o la descarga o el comparador frenaron (por ejemplo, la API del BLS sin cupo
+        # diario; corregido el 01/12/2026: antes quedaba el .descarga con la respuesta de error).
+        temporal.unlink(missing_ok=True)
     sin_cambios = not resultado["version_nueva"]
     return {**resultado, "descargado": True, "verificado_sin_cambios": sin_cambios,
             "origen_fecha": ORIGEN_SIN_FECHA_SIN_CAMBIOS if sin_cambios else ORIGEN_SIN_FECHA}

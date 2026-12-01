@@ -1,4 +1,4 @@
-anio,cuenta_corriente_cambiaria_musd,cc_cambiaria_bienes_musd,cc_cambiaria_servicios_musd,cc_cambiaria_ingreso_primario_musd,cc_cambiaria_ingreso_secundario_musd,compras_netas_billetes_divisas_spnf_musd,compras_netas_billetes_divisas_personas_humanas_musd
+anio,cuenta_corriente_cambiaria_musd,cc_cambiaria_bienes_musd,cc_cambiaria_servicios_musd,cc_cambiaria_ingreso_primario_musd,cc_cambiaria_ingreso_secundario_musd,compras_netas_billetes_divisas_spnf_positivo_compras_musd,compras_netas_billetes_divisas_personas_humanas_positivo_compras_musd
 2003,8625.665642,12496.880800,-355.404900,-3759.300658,243.490400,3856.106300,
 2004,10164.761340,12768.904300,-211.503600,-2755.022260,362.382900,2753.883900,
 2005,9455.682200,12692.512400,504.100500,-4188.702400,447.771700,-1160.949500,

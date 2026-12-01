@@ -1,4 +1,4 @@
-periodo,cancilleria_pct,control_a3500_pct,diferencia_pp,cc_vigente_musd,primera_publicacion,cc_primera_publicacion_musd,control_con_cc_primera_publicacion_pct,diferencia_con_cc_primera_publicacion_pp
-2026T2,1.1000,1.1074,0.0074,2213.9809,cin_II_2026.xls,2213.9809,1.1074,0.0074
-2026T1,-1.0000,-1.3992,-0.3992,-2411.0870,cin_I_2026.xls,-1650.5258,-0.9578,0.0422
-2025,-1.1000,-1.1355,-0.0355,-7788.1256,cin_IV_2025.xls,-7581.6233,-1.1054,-0.0054
+periodo,cancilleria_pct,mecon_pct,diferencia_pp,control_a3500_pct,cc_vigente_musd,pib_usd_mecon_musd,primera_publicacion,cc_primera_publicacion_musd,mecon_con_cc_primera_publicacion_pct,diferencia_con_cc_primera_publicacion_pp
+2026T2,1.1000,1.1068,0.0068,1.1074,2213.9809,200029.4933,cin_II_2026.xls,2213.9809,1.1068,0.0068
+2026T1,-1.0000,-1.3992,-0.3992,-1.3992,-2411.0870,172320.4763,cin_I_2026.xls,-1650.5258,-0.9578,0.0422
+2025,-1.1000,-1.1398,-0.0398,-1.1355,-7788.1256,683285.6572,cin_IV_2025.xls,-7581.6233,-1.1096,-0.0096

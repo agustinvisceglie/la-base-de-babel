@@ -8,8 +8,9 @@ Qué hace (Paso 3d; criterios, sección 9; instructivo, Paso 5, punto 4):
       2025 lapse in appropriations"). Se completa con la media geométrica de septiembre y noviembre de
       2025 (sección 9: método de la hoja "Approximating missing data" del BLS). Columna `fuente`: dice
       qué meses son del BLS y cuál es estimado. Ese mes es una excepción: el control "Meses sin dato del
-      BLS completados" queda en REVISAR (frena el armado) hasta que Agustín apruebe la fila "propuesta"
-      de datos/registros/excepciones.csv (mismo bloque, control y alcance 2025-10).
+      BLS completados" queda en REVISAR y frena el armado salvo que haya una excepción aprobada en
+      datos/registros/excepciones.csv (mismo bloque, control y alcance 2025-10). La fila 1 la aprobó
+      Agustín el 01/12/2026, al auditar el Paso 3d-2.
     - Validación: contra la serie CPIAUCNS que republica FRED (Banco de la Reserva Federal de St. Louis),
       mes por mes.
 

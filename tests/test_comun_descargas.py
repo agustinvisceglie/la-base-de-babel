@@ -216,6 +216,28 @@ class TestDescargaCondicional(BaseTemporal):
         self.assertTrue(tercera["version_nueva"])
         self.assertEqual(len(self.registro()), 2)
 
+    def test_si_el_comparador_frena_no_queda_el_temporal_ni_una_version(self):
+        """La API del BLS sin cupo diario responde un error: el comparador frena (DescargaFrenada), no se
+        guarda una versión y no queda el archivo temporal .descarga con la respuesta de error."""
+        sin_fecha = {"fecha_publicacion": None, "etag": None, "bytes": 30}
+
+        def comparar(viejo: bytes, nuevo: bytes) -> bool:
+            if nuevo.startswith(b"error"):
+                raise d.DescargaFrenada("la API no devolvió datos")
+            return viejo == nuevo
+
+        def correr():
+            with mock.patch.object(d, "metadatos_http", return_value=sin_fecha), \
+                    mock.patch.object(d, "descargar", side_effect=self.bajar_simulado):
+                return d.descargar_condicional(URL, "bls", "cpi.json", mismo_contenido=comparar)
+        self.contenido["actual"] = b"anio,valor\n2026,1\n"
+        correr()
+        self.contenido["actual"] = b"error: sin cupo diario\n"
+        with self.assertRaises(d.DescargaFrenada):
+            correr()
+        self.assertEqual(list((self.raiz / "datos" / "crudos" / "bls").glob("*.descarga")), [])
+        self.assertEqual(len(self.registro()), 1)
+
     def test_sin_fecha_ni_tamanio_de_la_fuente_usa_el_de_la_ultima_version(self):
         self.correr({"fecha_publicacion": None, "etag": None, "bytes": 18})
         resultado, bajar = self.correr({"fecha_publicacion": None, "etag": None, "bytes": None})

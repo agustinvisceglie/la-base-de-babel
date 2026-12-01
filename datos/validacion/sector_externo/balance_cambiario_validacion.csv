@@ -1,4 +1,4 @@
 serie,periodo,base,referencia,fuente_referencia,diferencia
-compras_netas_billetes_divisas_spnf_musd,2025,32339.677,32339.677,"BCRA, mismo anexo, fila Totales anuales, columna bal040 (signo invertido)",-0.000
-compras_netas_billetes_divisas_spnf_musd,2025,32339.677,32340.000,"CEPA, formación de activos externos 2025 (citado en criterios, sección 22; tercero)",-0.323
+compras_netas_billetes_divisas_spnf_positivo_compras_musd,2025,32339.677,32339.677,"BCRA, mismo anexo, fila Totales anuales, columna bal040 (signo invertido)",-0.000
+compras_netas_billetes_divisas_spnf_positivo_compras_musd,2025,32339.677,32340.000,"CEPA, formación de activos externos 2025 (citado en criterios, sección 22; tercero)",-0.323
 cuenta_corriente_cambiaria_musd,2025,-2778.009,-2778.009,"BCRA, mismo anexo, fila Totales anuales, columna bal001",-0.000
